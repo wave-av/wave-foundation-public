@@ -13,8 +13,8 @@
    observability + billing aggregation and is an anti-pattern.
 2. **Never hardcode a model name in code.** The exact ID comes from routing config, not a string literal
    in a handler. This file tells the router *which* ID is current; code reads it from config.
-3. **Exact-ID only, never a date suffix on an alias.** Use the bare alias (`claude-opus-4-8`). Appending
-   a date (`claude-opus-4-8-20260205`) pins a snapshot that the API treats as a distinct, often-retired
+3. **Exact-ID only, never a date suffix on an alias.** Use the bare alias (`claude-opus-5-6`). Appending
+   a date (`claude-opus-5-6-20260205`) pins a snapshot that the API treats as a distinct, often-retired
    ID and is an anti-pattern. Aliases auto-resolve to the current snapshot.
 4. **Never downgrade silently for cost.** Cost control is the router's job (tier 1 local first, budget
    caps). Swapping Opus→Haiku inside a frontier code path to save money, without a documented quality
@@ -24,30 +24,33 @@
 
 | Model (exact ID) | Role | Pick it for |
 |------------------|------|-------------|
-| **`claude-opus-4-8`** | Most-capable; **default frontier/reasoning** | hard reasoning, agentic tool chains, production codegen, anything where a wrong answer is expensive |
-| **`claude-sonnet-4-6`** | Balanced | high-volume drafting, summarization, mid-difficulty tool use, the gateway's default frontier fallback |
-| **`claude-haiku-4-5`** | Fast / cheap | classification, routing, extraction, cheap first-draft, latency-critical surfaces |
+| **`claude-opus-5-6`** | **WAVE default frontier/reasoning** (most capable is `claude-fable-5-2`) | hard reasoning, agentic tool chains, production codegen, anything where a wrong answer is expensive |
+| **`claude-sonnet-5-6`** | Balanced | high-volume drafting, summarization, mid-difficulty tool use, the gateway's default frontier fallback |
+| **`claude-haiku-5-5`** | Fast / cheap | classification, routing, extraction, cheap first-draft, latency-critical surfaces |
 
-Default to `claude-opus-4-8` when reasoning depth matters; only step down when an eval shows the cheaper
+Default to `claude-opus-5-6` when reasoning depth matters; only step down when an eval shows the cheaper
 model clears the bar. The router already tries local 30B *before* any of these.
 
 ## Context / output limits
 
 | Model | Context window | Max output tokens | Sampling params | Effort |
 |-------|----------------|-------------------|-----------------|--------|
+| `claude-opus-5-6` | 1M | 128K | **removed** (temperature/top_p/top_k → HTTP 400) | low/medium/high/xhigh/max (default **medium**) |
+| `claude-sonnet-5-6` | 1M | 128K | non-default values → HTTP 400 | low/medium/high/xhigh/max (default **medium**) |
+| `claude-haiku-5-5` | 1M | 128K | non-default values → HTTP 400 | low/medium/high/xhigh/max (default **medium**) |
 | `claude-opus-4-8` | 1M | 128K | **removed** (temperature/top_p/top_k → HTTP 400) | low/medium/high/max/**xhigh** (default high) |
-| `claude-sonnet-4-6` | 1M | 64K | `temperature` still accepted | low/medium/high (default high) |
-| `claude-haiku-4-5` | 200K | — | accepted | — |
+| `claude-sonnet-4-6` | 1M | 128K | `temperature` accepted on `2023-06-01` (thinking off) | low/medium/high/max (default high) |
+| `claude-haiku-4-5` | 200K | — | accepted on `2023-06-01` (thinking off) | not supported |
 
 ## Stale IDs → migrate to
 
-Any ID below is retired/legacy. Replace at the routing-config level; do not leave them in code.
+Any ID below is retired or out of date. Replace at the routing-config level; do not leave them in code.
 
 | If you see… | Migrate to |
 |-------------|------------|
-| `claude-opus-4-7` / `4-6` / `4-5` / `4-1` / `4-0` | `claude-opus-4-8` |
-| `claude-sonnet-4-5` / `4-0` / `3-x` | `claude-sonnet-4-6` |
-| `claude-haiku-3-x` | `claude-haiku-4-5` |
+| `claude-opus-5-5` and older | `claude-opus-5-6` |
+| `claude-sonnet-5-5` and older | `claude-sonnet-5-6` |
+| `claude-haiku-4-5` and older | `claude-haiku-5-5` |
 | **any** date-suffixed opus/sonnet alias (e.g. `…-20260205`) | the bare alias above |
 
 ## Map onto the Token Leveragizer
@@ -58,7 +61,7 @@ the cheaper tiers first.
 | Tier | Substrate | Claude role |
 |------|-----------|-------------|
 | 1. Local | Mac Studio 30B | — (no Claude; first attempt) |
-| 2. AI Gateway | `VERCEL_AI_GATEWAY_API_KEY` | `claude-sonnet-4-6` default; `claude-opus-4-8` for declared reasoning calls |
+| 2. AI Gateway | `VERCEL_AI_GATEWAY_API_KEY` | `claude-sonnet-5-6` default; `claude-opus-5-6` for declared reasoning calls |
 | 3. OpenRouter | fallback | same IDs, redundant provider |
 | 4. Direct Anthropic | `ANTHROPIC_API_KEY` | only when 2+3 down OR a feature is gateway-uncatalogued |
 | 5. Human | Slack/PagerDuty | all model tiers failed |
@@ -74,12 +77,14 @@ and still flow through the router.
   Opus 4.8/4.7.
 - **Sampling params removed**: sending **any** of `temperature` / `top_p` / `top_k` returns **HTTP 400**
   on Opus 4.8/4.7. Steer via prompting + `effort` instead.
-- **Effort** lives in `output_config.effort` = `low|medium|high|max` (+ `xhigh` on 4.7/4.8). Default
-  `high`. `max` and `xhigh` are Opus-tier only.
+- **Effort** lives in `output_config.effort` = `low|medium|high|max` (+ `xhigh`). Default `high`
+  (`medium` on Opus 5.5 / 5.6, Sonnet 5.6 and Haiku 5.5). `xhigh` exists on Opus 4.7+, Sonnet 5+, Haiku 5.5 and Fable
+  (not Opus/Sonnet 4.6); `max` exists on Opus/Sonnet 4.6 and later.
 - `thinking.display` defaults to `"omitted"` (reasoning text empty); set `"summarized"` to surface
   progress.
 - **Sonnet 4.6**: adaptive thinking supported; `effort` supported (default `high`); `budget_tokens`
-  deprecated; `temperature` still accepted (unlike Opus 4.8/4.7).
+  deprecated; `temperature` still accepted on `2023-06-01` with thinking off (unlike Opus 4.8/4.7; on
+  `2026-10-21` every model returns a 400).
 
 ## Request surface
 
@@ -120,8 +125,8 @@ Every spoke that calls Claude SHOULD cache its stable prefix. Mechanics:
 - **Pre-warm** with a `max_tokens:0` request — it writes the cache and returns `content:[]`. Put the
   `cache_control` on the last **shared** block (system/tools), not on a throwaway user message.
 - **Mid-conversation operator instructions**: append a `{role:"system", …}` entry to `messages[]`
-  (beta `mid-conversation-system-2026-04-07`) instead of editing the top-level `system` — editing the
-  top-level prefix invalidates the whole cache.
+  (no beta header; Opus 4.8+, Sonnet 5.5, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400)
+  instead of editing the top-level `system` — editing the top-level prefix invalidates the whole cache.
 
 ## Anti-patterns
 

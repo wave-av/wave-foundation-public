@@ -91,17 +91,18 @@ def reason(request, call):
 ```
 
 Frontier hop, when it fires, obeys the whole model-matrix: **adaptive thinking only**, steer depth
-with `output_config.effort` (default `high`; `xhigh`/`max` Opus-only), **no** `temperature` /
+with `output_config.effort` (default `high`, `medium` on Opus 5.5 / 5.6, Sonnet 5.6 and Haiku 5.5; `xhigh` on Opus 4.7+,
+Sonnet 5+, Haiku 5.5 and Fable; `max` on Opus/Sonnet 4.6 and later), **no** `temperature` /
 `top_p` / `top_k`, **no** `thinking.budget_tokens`, **no** last-assistant prefill — all 400 on
 `claude-opus-4-8`. See [`model-matrix.md`](./model-matrix.md).
 
 ```python
 # The escalated frontier call (chassis builds this; shown for the contract)
 resp = client.messages.create(
-    model=route.model,                       # routed, default claude-opus-4-8 — never inlined
+    model=route.model,                       # routed, default claude-opus-5-6 — never inlined
     max_tokens=32000,
     thinking={"type": "adaptive"},           # 400 if {"type":"enabled","budget_tokens":N}
-    output_config={"effort": "xhigh"},       # low|medium|high|xhigh|max — xhigh Opus-only
+    output_config={"effort": "xhigh"},       # low|medium|high|xhigh|max — xhigh: Opus 4.7+, Sonnet 5+, Haiku 5.5, Fable
 )
 # Stream when max_tokens > 16000 (SDK timeout risk on long non-streaming generations).
 ```
@@ -162,7 +163,7 @@ the only difference is the substrate that served the tokens.
 | `VERCEL_AI_GATEWAY_API_KEY` | tier-2 gateway — the escalation default for direct-Anthropic traffic |
 | `ANTHROPIC_WORKSPACE_ID` | `wrkspc_...` — tenant/spend-cap boundary (hosted **and** sovereign) |
 | `ANTHROPIC_SERVICE_ACCOUNT_ID` | `svac_...` — internal (US) principal for attribution |
-| `CLAUDE_DEFAULT_MODEL` | `claude-opus-4-8` — escalation target, read by the router, never inlined |
+| `CLAUDE_DEFAULT_MODEL` | `claude-opus-5-6` — escalation target, read by the router, never inlined |
 
 ## Curl reference (escalation hop)
 

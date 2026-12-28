@@ -158,7 +158,7 @@ creation. A service account becomes active in a workspace only once added to its
 - All Anthropic traffic egresses through the model-routing **Leveragizer**
   (`local → gateway → openrouter → direct → human`); the gateway tier mints the per-user WIF token and
   is the attribution chokepoint. Never bypass it for direct Anthropic.
-- Never hardcode a model in code — route via config (default `claude-opus-4-8`).
+- Never hardcode a model in code — route via config (default `claude-opus-5-6`).
 - Static keys, where unavoidable (tier 3), are Doppler-injected and on the rotation schedule; treat any
   committed `sk-ant-*` as leaked → rotate immediately.
 - Build tasks: per-user WIF provisioning + attribution in the gateway service (#19); usage/cost → Leveragizer

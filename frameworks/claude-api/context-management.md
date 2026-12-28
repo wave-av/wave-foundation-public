@@ -21,8 +21,8 @@ strings below are the live aliases, not call-site constants.
 | **Token counting** | — | `count_tokens` estimate before send (free, rate-limited) | Cost/rate planning + routing decisions |
 | **Mid-conversation system** | — (opus-4-8 only) | Append `role:system` to `messages[]` without busting cache | Inject authoritative instruction mid-session |
 
-Models with a 1M window + compaction support: `claude-opus-4-8` (default), `claude-opus-4-7`,
-`claude-opus-4-6`, `claude-sonnet-4-6`. `claude-haiku-4-5` = 200k window, no compaction.
+Models with a 1M window + compaction support: `claude-opus-5-6` (default), `claude-sonnet-5-6`,
+`claude-haiku-5-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-sonnet-4-6`. `claude-haiku-4-5` = 200k window, no compaction.
 
 ## Compaction (primary strategy)
 
