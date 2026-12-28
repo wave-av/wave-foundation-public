@@ -20,7 +20,7 @@
 
 `claude-opus-4-7` shares Opus-4.8 semantics (adaptive-only, no sampling params, `xhigh`+`max` available).
 
-**Migrate stale IDs** → any older Opus ⇒ `claude-opus-5-6`; any older Sonnet ⇒ `claude-sonnet-5-6`; any
+**Migrate stale IDs** → any older Opus ⇒ `claude-opus-5-6` (keep 5.5 under zero data retention); any older Sonnet ⇒ `claude-sonnet-5-6`; any
 older Haiku ⇒ `claude-haiku-5-5`. Change the request first: [migration.md](./migration.md). Date-suffixed opus/sonnet aliases
 (e.g. `claude-opus-4-6-20260205`) are an anti-pattern — use the bare alias.
 
@@ -48,9 +48,9 @@ Sending a level the model lacks is rejected, and `effort` errors on Haiku 4.5.
 |--------|----------|
 | `low` | classification, extraction, short structured answers — minimize latency/cost |
 | `medium` | routine generation where `high` is overkill |
-| `high` (default) | most reasoning/codegen work |
-| `xhigh` (Opus) | hard multi-step reasoning; long agentic chains |
-| `max` (Opus) | hardest single-shot reasoning; accept the latency/cost |
+| `high` | most reasoning/codegen work |
+| `xhigh` | hard multi-step reasoning; long agentic chains |
+| `max` | hardest single-shot reasoning; accept the latency/cost |
 
 ## Sampling params are GONE on Opus 4.8 / 4.7
 

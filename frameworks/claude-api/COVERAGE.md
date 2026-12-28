@@ -63,7 +63,7 @@ client SDKs. The 129 figure counts conceptual/endpoint pages, not the ~1,540 raw
 | `effort.md` | ✅ [`thinking-and-effort.md`](./thinking-and-effort.md) | `output_config.effort` low/med/high/max/xhigh; default high (medium on Opus 5.5 / 5.6, Sonnet 5.6 and Haiku 5.5); xhigh on Opus 4.7+, Sonnet 5+, Haiku 5.5, Fable; max on Opus/Sonnet 4.6+; ERRORS on haiku-4-5 |
 | `task-budgets.md` (beta) | ✅ [`context-management.md`](./context-management.md) | beta budget caps |
 | `fast-mode.md` (research preview) | ✅ [`model-matrix.md`](./model-matrix.md) | haiku-4-5 fast lane note |
-| `prompt-caching.md` | ✅ [`prompt-caching.md`](./prompt-caching.md) | prefix-match; ephemeral; ≤4 breakpoints; min prefix **opus-4-8=1024** (live doc; older cached table said 4096 — flagged), sonnet-4-6=1024, haiku-4-5=4096; read 0.1x / 5m write 1.25x / 1h write 2x; ZDR-eligible |
+| `prompt-caching.md` | ✅ [`prompt-caching.md`](./prompt-caching.md) | prefix-match; ephemeral; ≤4 breakpoints; min prefix Opus 5.6, Sonnet 5.6 and Haiku 5.5 = **512**, **opus-4-8=1024** (live doc; older cached table said 4096 — flagged), sonnet-4-6=1024, haiku-4-5=4096; read 0.1x (0.05x on Opus and Sonnet 5.5 / 5.6, 0.025x on Fable 5.1 / 5.2) / 5m write 1.25x / 1h write 2x; ZDR-eligible |
 | `cache-diagnostics.md` (beta) | ✅ [`prompt-caching.md`](./prompt-caching.md) | verify via `usage.cache_read_input_tokens` |
 | `context-windows.md` | ✅ [`context-management.md`](./context-management.md) | overflow handling |
 | `compaction.md` | ✅ [`context-management.md`](./context-management.md) | primary long-run strategy |
@@ -183,7 +183,7 @@ These are reconfirmed against the snapshot, not training data — where they dis
 - Default model `claude-opus-5-6` (exact alias; never date-suffix). `sonnet-5-6` balanced; `haiku-5-5` fast.
 - Opus 4.8/4.7: thinking **adaptive-only** (`budget_tokens`→400); `temperature`/`top_p`/`top_k`→400. Effort in `output_config.effort` (low|medium|high|max, +xhigh); default high (medium on Opus 5.5 / 5.6, Sonnet 5.6 and Haiku 5.5); xhigh on Opus 4.7+, Sonnet 5+, Haiku 5.5, Fable; max on Opus/Sonnet 4.6+; effort **ERRORS on haiku-4-5**. `thinking.display` omitted|summarized.
 - Last-assistant prefill → 400 on opus-4.8/4.7/4.6 + sonnet-4.6; use `output_config.format` (`output_format` deprecated).
-- Caching: prefix-match; `cache_control` ephemeral; top-level auto-cache; ≤4 breakpoints. Min cacheable prefix — live doc authoritative: **opus-4-8 = 1024** (older cached table said 4096 — nuance flagged), sonnet-4-6 = 1024, **haiku-4-5 = 4096**, opus-4.7/4.6/4.5 = 4096. read 0.1x / 5m write 1.25x / 1h write 2x. Verify via `usage.cache_read_input_tokens`.
+- Caching: prefix-match; `cache_control` ephemeral; top-level auto-cache; ≤4 breakpoints. Min cacheable prefix — live doc authoritative: Opus 5.6, Sonnet 5.6 and Haiku 5.5 = **512**, **opus-4-8 = 1024** (older cached table said 4096 — nuance flagged), sonnet-4-6 = 1024, **haiku-4-5 = 4096**, opus-4.7/4.6/4.5 = 4096. read 0.1x (0.05x on Opus and Sonnet 5.5 / 5.6, 0.025x on Fable 5.1 / 5.2) / 5m write 1.25x / 1h write 2x. Verify via `usage.cache_read_input_tokens`.
 - Stream when `max_tokens` > 16000. Batch API = 50% off, **NOT ZDR-eligible**. Prompt caching **IS** ZDR-eligible.
 - Route via the model-routing Leveragizer (local→gateway→openrouter→direct→human); never bypass the gateway for direct Anthropic; never hardcode a model in code.
 

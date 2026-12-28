@@ -36,7 +36,7 @@ client.messages.create(
 )
 ```
 
-`tool_choice`: `auto` (default w/ tools) · `any` (must use one) · `tool` (force one) · `none` (default w/o tools). `any`/`tool` prefill the assistant turn → no preamble text. **Extended thinking only supports `auto` and `none`** — `any`/`tool` error. Design rules: consolidate related ops into one tool with an `action` param; namespace names; return high-signal stable IDs only.
+`tool_choice`: `auto` (default w/ tools) · `any` (must use one) · `tool` (force one) · `none` (default w/o tools). `any`/`tool` prefill the assistant turn → no preamble text. **Extended thinking only supports `auto` and `none`** — `any`/`tool` error, so they always return a 400 on Opus 5.6 and Sonnet 5.6, where thinking is always on. Design rules: consolidate related ops into one tool with an `action` param; namespace names; return high-signal stable IDs only.
 
 ```bash
 curl https://$WAVE_GATEWAY/v1/messages -H "content-type: application/json" \
@@ -85,7 +85,7 @@ Disable: `disable_parallel_tool_use=true` (≤1 tool on `auto`; exactly 1 on `an
 
 ## Strict tool use
 
-`strict:true` → grammar-constrained sampling guarantees inputs match the schema (typed args, no retries). Requires `additionalProperties:false`. Combine with `tool_choice:{"type":"any"}` to guarantee a call AND valid shape. Schemas cached ≤24h; **HIPAA: no PHI in schema** (property names, enums, const, pattern). **Not compatible with programmatic tool calling.**
+`strict:true` → grammar-constrained sampling guarantees inputs match the schema (typed args, no retries). Requires `additionalProperties:false`. Where forced `tool_choice` is accepted (not on Opus 5.6 or Sonnet 5.6), combine with `tool_choice:{"type":"any"}` to guarantee a call AND valid shape; otherwise use `auto`, say in the prompt when to call the tool, and handle a reply with no call. Schemas cached ≤24h; **HIPAA: no PHI in schema** (property names, enums, const, pattern). **Not compatible with programmatic tool calling.**
 
 ## Programmatic tool calling (PTC)
 
@@ -103,15 +103,18 @@ For hundreds/thousands of tools: include `tool_search_tool_regex_20251119` (rege
 
 ## Advisor tool (beta `advisor-tool-2026-03-01`)
 
-Pair a fast **executor** with a higher-intelligence **advisor** that gives mid-generation strategy (~400-700 text tokens). Advisor must be ≥ executor. Maps cleanly onto the Leveragizer: run executor at a cheaper tier, consult `claude-opus-4-8` as advisor.
+Pair a fast **executor** with a higher-intelligence **advisor** that gives mid-generation strategy (~400-700 text tokens). Advisor must be ≥ executor. Maps cleanly onto the Leveragizer: run executor at a cheaper tier, consult `claude-opus-5-6` as advisor. An invalid pair returns a 400.
 
 | Executor | Valid advisor |
 |----------|---------------|
+| opus-5-6 | opus-5-6, opus-5-5, opus-5, Fable / Mythos 5 and later |
+| sonnet-5-6 | the same, and sonnet-5-6 |
+| haiku-5-5 | the same as sonnet-5-6, and opus-4-8, opus-4-7, sonnet-5-5, sonnet-5, haiku-5-5 |
 | haiku-4-5 / sonnet-4-6 / opus-4-6 / opus-4-7 | opus-4-8, opus-4-7 |
 | opus-4-8 | opus-4-8 |
 
 ```json
-{"type":"advisor_20260301","name":"advisor","model":"claude-opus-4-8"}
+{"type":"advisor_20260301","name":"advisor","model":"claude-opus-5-6"}
 ```
 Not on Bedrock/Vertex/Foundry. ZDR-eligible.
 
@@ -158,7 +161,7 @@ Memory is orthogonal — bolt it onto any toolset for cross-session state. Compu
 
 ## Tool use + prompt caching
 
-Cache prefix is `tools → system → messages`; a change at one level invalidates it and everything after. Put `cache_control:{"type":"ephemeral"}` on the **last** tool to cache the whole tool-definitions prefix (≤4 breakpoints). Min cacheable prefix on opus-4-8 = **1024** (live-doc authoritative; older cached table said 4096 — flag), sonnet-4-6 = 1024, haiku-4-5 = 4096. Reads 0.1x; 5m write 1.25x; 1h write 2x. Verify with `usage.cache_read_input_tokens`. **Prompt caching IS ZDR-eligible.**
+Cache prefix is `tools → system → messages`; a change at one level invalidates it and everything after. Put `cache_control:{"type":"ephemeral"}` on the **last** tool to cache the whole tool-definitions prefix (≤4 breakpoints). Min cacheable prefix: Opus 5.6, Sonnet 5.6 and Haiku 5.5 = **512**, opus-4-8 = **1024** (live-doc authoritative; older cached table said 4096 — flag), sonnet-4-6 = 1024, haiku-4-5 = 4096. Reads 0.1x (0.05x on Opus and Sonnet 5.5 / 5.6, 0.025x on Fable 5.1 / 5.2); 5m write 1.25x; 1h write 2x. Verify with `usage.cache_read_input_tokens`. **Prompt caching IS ZDR-eligible.**
 
 | Change | Invalidates |
 |--------|-------------|

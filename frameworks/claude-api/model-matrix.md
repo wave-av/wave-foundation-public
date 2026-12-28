@@ -26,7 +26,7 @@ From Anthropic's migration guide, read 2026-12-24. Moving code here from an olde
 | **Forced `tool_choice`** | ❌ **400** | ❌ **400** | accepted |
 | **Last-assistant prefill** | ❌ **400** | ❌ **400** | ❌ **400** |
 | **`thinking.display` default** | `omitted` | `omitted` | `omitted` |
-| **Data retention** | needs 30 days | not required | no requirement listed |
+| **Data retention** | needs 30 days (or approved zero retention) | not required | no requirement listed |
 
 ## The older 4.x models (still served)
 
@@ -154,6 +154,7 @@ add `"ttl":"1h"` for the 1-hour cache.
 
 | Model | Min prefix |
 |---|---|
+| `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` | **512** |
 | `claude-fable-5` | **512** (1,024 on Bedrock) |
 | `claude-opus-4-8` | **1,024** |
 | `claude-opus-4-7` | **2,048** |
@@ -161,21 +162,22 @@ add `"ttl":"1h"` for the 1-hour cache.
 | `claude-sonnet-4-6` | 1,024 |
 | `claude-haiku-4-5` | 4,096 |
 
-> **Nuance — four tiers, not two.** The live caching doc splits min-prefix four ways: **Fable 5 = 512**
-> (1,024 on Bedrock), **opus-4-8 + Sonnet 4.6 = 1,024**, **opus-4-7 = 2,048**, **opus-4.6/4.5 + Haiku 4.5
+> **Nuance — four tiers, not two.** The live caching doc splits min-prefix four ways: **the current
+> models and Fable 5 = 512** (Fable 5: 1,024 on Bedrock), **opus-4-8 + Sonnet 4.6 = 1,024**, **opus-4-7 = 2,048**, **opus-4.6/4.5 + Haiku 4.5
 > = 4,096**. Older cached capability tables lumped all Opus at 4,096 — wrong for 4.8 (1,024) **and** 4.7
 > (2,048); the live doc is authoritative. Below the threshold the prompt is *silently uncached* (no error).
 
 - ✅ **Verify** a hit via `usage.cache_read_input_tokens > 0`; a write via
   `usage.cache_creation_input_tokens > 0`. If **both are 0**, the prefix was under the minimum.
-- ✅ If a prompt falls just short, **pad the cached prefix** up to the threshold — reads are 0.1x.
-- Pricing: read **0.1x** base, 5-min write **1.25x**, 1-hour write **2x**.
+- ✅ If a prompt falls just short, **pad the cached prefix** up to the threshold — reads are 0.1x or less.
+- Pricing: read **0.1x** base (0.05x on Opus and Sonnet 5.5 / 5.6, 0.025x on Fable 5.1 / 5.2), 5-min write **1.25x**, 1-hour write **2x**.
 - Adaptive↔enabled/disabled mode switches **break message cache breakpoints** (system + tools stay
   cached). Keep the thinking mode constant across a cached conversation.
 
 ```python
 # Pad short prefixes to the model minimum so caching actually engages
-MIN_PREFIX = {"claude-fable-5": 512, "claude-opus-4-8": 1024, "claude-opus-4-7": 2048,
+MIN_PREFIX = {"claude-opus-5-6": 512, "claude-sonnet-5-6": 512, "claude-haiku-5-5": 512,
+              "claude-fable-5": 512, "claude-opus-4-8": 1024, "claude-opus-4-7": 2048,
               "claude-sonnet-4-6": 1024, "claude-opus-4-6": 4096, "claude-haiku-4-5": 4096}
 assert resp.usage.cache_read_input_tokens or resp.usage.cache_creation_input_tokens, \
     "prefix under min cacheable size — not cached"
@@ -216,8 +218,9 @@ GA on Opus 4.8/4.7/4.6, Sonnet 4.6/4.5, Opus 4.5, Haiku 4.5 (Claude API). Use
 
 ## Anti-patterns
 
-- ❌ Sending `temperature`/`top_p`/`top_k` **or** `thinking.budget_tokens` to Opus 4.8/4.7 → **400**
-  (a no-op on Sonnet/Haiku, a hard error on Opus — the asymmetry is the whole point of this file).
+- ❌ Sending `temperature`/`top_p`/`top_k` **or** `thinking.budget_tokens` to Opus 4.7+, Sonnet 5+ or
+  Haiku 5.5 → **400** (still accepted on Sonnet 4.6 and Haiku 4.5 — the asymmetry is the whole point of
+  this file).
 - ❌ A trailing `assistant` prefill turn to force a prefix on the 4.6+ line → **400**. Use
   `output_config.format`.
 - ❌ `effort` on Haiku 4.5, or `xhigh` on Sonnet 4.6 → unsupported value.

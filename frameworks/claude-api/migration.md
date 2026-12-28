@@ -13,7 +13,7 @@
    table that keeps that config — and any harvested call site — pointed at live models.
 2. **Route through the gateway first.** Direct Anthropic is **tier 4**. Calling it without going
    through AI Gateway → OpenRouter loses observability + billing aggregation.
-3. **Never append a date suffix to an alias.** `claude-opus-4-8` is the canonical string. A
+3. **Never append a date suffix to an alias.** `claude-opus-5-6` is the canonical string. A
    date-suffixed alias (`claude-opus-4-6-20260205`) is an anti-pattern — it pins a snapshot and rots.
 4. **The frozen harvest is frozen.** Anything under `staging/_external/` is a verbatim third-party
    harvest — **do NOT migrate it.** Migrating it destroys the provenance fidelity it exists to record.
@@ -24,7 +24,7 @@ Use these exact strings. Never add a date suffix to an alias.
 
 | If code/config says… | Migrate to | Tier role |
 |----------------------|-----------|-----------|
-| `claude-opus-5-5` and older | **`claude-opus-5-6`** | WAVE frontier/reasoning target (most capable is `claude-fable-5-2`). 1M ctx, 128K out. Needs 30-day data retention |
+| `claude-opus-5-5` and older | **`claude-opus-5-6`** | WAVE frontier/reasoning target (most capable is `claude-fable-5-2`). 1M ctx, 128K out. Needs 30-day data retention; keep 5.5 under zero data retention |
 | `claude-sonnet-5-5` and older | **`claude-sonnet-5-6`** | balanced. 1M ctx, 128K out. Sonnet 4.5 is retired |
 | `claude-haiku-4-5` and older | **`claude-haiku-5-5`** | fast/cheap. 1M ctx, 128K out |
 | any date-suffixed alias | strip suffix → the row above | date-suffixed aliases are an anti-pattern |
@@ -42,7 +42,7 @@ These come on top of the 4.8 / 4.7 changes below (from Anthropic's migration gui
 | `thinking={type:"between_tools"}` | **400** (Sonnet 5.5 only) | **400** |
 | forced `tool_choice` (`any` / `tool`) | **400**: use `auto` and say in the prompt when to call the tool | accepted, and skips thinking |
 | non-default `temperature` / `top_p` / `top_k`, `budget_tokens`, prefill | **400** | **400** |
-| `computer_20251124` / `computer_20250124` | **400**: use `computer_toolset_20260801` | **400** |
+| `computer_20251124` / `computer_20250124` | **400**: use `computer_toolset_20260801` | **400** (Amazon Bedrock still accepts `computer_20251124`) |
 | `effort` left out | runs at `medium` | runs at `medium` |
 
 - Thinking counts toward `max_tokens`. Raise any cap sized for a short answer, or it can end before any text.
@@ -117,6 +117,7 @@ Per the live Anthropic prompt-caching doc:
 
   | Model | Min prefix tokens |
   |-------|-------------------|
+  | `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` | **512** |
   | `claude-opus-4-8` | **1,024** |
   | `claude-sonnet-4-6` | 1,024 |
   | `claude-haiku-4-5` | 4,096 |
@@ -148,7 +149,7 @@ Per the live Anthropic prompt-caching doc:
 - [TUNE] Top-level `output_format` → `output_config.format` (canonical).
 - [TUNE] No `stop_reason` branch for `refusal` / `model_context_window_exceeded` / `pause_turn`.
 - [TUNE] No prompt caching on a repeated-prefix workload, or `cache_read_input_tokens==0` (silent invalidator).
-- [TUNE] Prefix below the model minimum (1,024 for Opus 4.8 / Sonnet 4.6; 4,096 for Haiku 4.5 and Opus 4.6) → won't cache.
+- [TUNE] Prefix below the model minimum (512 for Opus 5.6, Sonnet 5.6 and Haiku 5.5; 1,024 for Opus 4.8 / Sonnet 4.6; 4,096 for Haiku 4.5 and Opus 4.6) → won't cache.
 - [TUNE] Volatile content (timestamps/uuids) ahead of the last breakpoint → move it after.
 - [TUNE] `thinking.display` left `"omitted"` where a UI should show progress → `"summarized"`.
 - [TUNE] Editing top-level `system` mid-conversation → append `{role:"system"}` to `messages[]` instead (no beta header; Opus 4.8+, Sonnet 5.5+, Haiku 5.5, Fable — not Sonnet 5, which returns a 400).

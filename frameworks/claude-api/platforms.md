@@ -7,8 +7,10 @@ directly from code — they sit behind the [model-routing Leveragizer](../model-
 (tier 4 `direct`). This file is the source of truth for *which* surface a routing profile pins to.
 
 Default model is **`claude-opus-5-6`** (exact string, never date-suffix an alias); `claude-sonnet-5-6`
-balanced, `claude-haiku-5-5` fast. Only the *prefix* changes per platform. The tables below show the ID
-format with `claude-opus-4-8` as the example: check a platform's own model list before you pin a model.
+balanced, `claude-haiku-5-5` fast. The tables below show the ID format with `claude-opus-4-8` as the
+example: check a platform's own model list before you pin a model. On Amazon Bedrock, Opus 5.6 and
+Sonnet 5.6 are listed for `bedrock-runtime` only, not `bedrock-mantle`, with a `global.` or `us.` prefix
+(`global.anthropic.claude-opus-5-6`). Haiku 5.5 is on both.
 
 ## The four surfaces at a glance
 
@@ -21,7 +23,7 @@ format with `claude-opus-4-8` as the example: check a platform's own model list 
 | **Microsoft Foundry** | Anthropic (Azure = billing), preview | `claude-opus-4-8` (= deployment name) | Messages `/anthropic/v1/messages` | `{resource}.services.ai.azure.com/anthropic` | `AnthropicFoundry` |
 
 > **Bedrock legacy** (`InvokeModel`/`Converse`, ARN IDs like `anthropic.claude-opus-4-8-v1`,
-> EventStream framing) is a separate, older surface — migrate to `bedrock-mantle` Messages.
+> EventStream framing) is a separate, older surface — migrate to `bedrock-mantle` Messages, except for a model listed only on `bedrock-runtime`.
 
 ## Model-ID format rules
 
@@ -79,7 +81,7 @@ Per-model parameter rules (these are model properties, not platform properties �
 
 - **Opus 4.8/4.7:** thinking is **adaptive only** (`thinking.budget_tokens` → 400; `temperature`/`top_p`/`top_k` → 400). Reasoning depth is set via `output_config.effort` (`low|medium|high|max`, default `high`, `medium` on Opus 5.5 / 5.6, Sonnet 5.6 and Haiku 5.5; `xhigh` on Opus 4.7+, Sonnet 5+, Haiku 5.5 and Fable; `max` on Opus/Sonnet 4.6 and later). `effort` **errors on `haiku-4-5`**. `thinking.display` = `omitted|summarized`.
 - **Last-assistant prefill** → 400 on `opus-4.8/4.7/4.6` + `sonnet-4.6`; use `output_config.format` (the `output_format` field is deprecated).
-- **Caching:** prefix-match, `cache_control: ephemeral`, top-level auto-cache, max 4 breakpoints. Min cacheable prefix: **opus-4-8 = 1024** (live-doc authoritative — an older cached table said 4096; treat 1024 as current and flag if a platform rejects it), sonnet-4-6 = 1024, haiku-4-5 = 4096. Pricing: read **0.1x**, 5m write **1.25x**, 1h write **2x**.
+- **Caching:** prefix-match, `cache_control: ephemeral`, top-level auto-cache, max 4 breakpoints. Min cacheable prefix: Opus 5.6, Sonnet 5.6 and Haiku 5.5 = **512**, **opus-4-8 = 1024** (live-doc authoritative — an older cached table said 4096; treat 1024 as current and flag if a platform rejects it), sonnet-4-6 = 1024, haiku-4-5 = 4096. Pricing: read **0.1x** (0.05x on Opus and Sonnet 5.5 / 5.6, 0.025x on Fable 5.1 / 5.2), 5m write **1.25x**, 1h write **2x**.
 - **Stream when `max_tokens > 16000`** (long generations on any surface).
 
 ## ZDR + data residency by surface

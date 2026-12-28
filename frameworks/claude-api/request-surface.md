@@ -34,7 +34,7 @@ and handle `stop_reason` `refusal` and `schema_enforcement_failed`. Haiku 5.5 re
 
 | Older ID | → Replace with |
 |---------|----------------|
-| `claude-opus-5-5` and older | `claude-opus-5-6` |
+| `claude-opus-5-5` and older | `claude-opus-5-6` (keep 5.5 under zero data retention) |
 | `claude-sonnet-5-5` and older | `claude-sonnet-5-6` |
 | `claude-haiku-4-5` and older | `claude-haiku-5-5` |
 
@@ -66,7 +66,7 @@ and handle `stop_reason` `refusal` and `schema_enforcement_failed`. Haiku 5.5 re
 
 | Workload | `max_tokens` | Stream? |
 |----------|-------------|---------|
-| Classification / routing / short JSON | 1024 | no |
+| Classification / routing / short JSON | 2048, at `low` effort (thinking counts) | no |
 | Normal chat / tool turn | 4096 | no |
 | Long synthesis / report / refactor | 16000 | **yes** |
 | Opus full-length reasoning | up to 128K | **yes** |
@@ -174,7 +174,7 @@ prefix invalidates **everything after it**.
   last breakpoint** — never inside the cached prefix.
 - `cache_control: {"type":"ephemeral"}` → 5m TTL; `{"type":"ephemeral","ttl":"1h"}` → 1h. A top-level
   `cache_control` on the request auto-caches the last cacheable block. **Max 4 breakpoints.**
-- **Minimum cacheable prefix:** `claude-opus-4-8` = **1,024 tokens**, `claude-sonnet-4-6` = 1,024,
+- **Minimum cacheable prefix:** Opus 5.6, Sonnet 5.6 and Haiku 5.5 = **512** tokens, `claude-opus-4-8` = **1,024 tokens**, `claude-sonnet-4-6` = 1,024,
   `claude-haiku-4-5` = 4,096. Below the minimum it **silently won't cache**
   (`cache_creation_input_tokens` stays 0). *(Nuance: an older cached skill table listed 4,096 for 4.8;
   the live Anthropic doc value of **1,024** is authoritative — use 1,024.)*

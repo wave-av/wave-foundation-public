@@ -1,8 +1,8 @@
 # Claude API Standard
 
 > How every WAVE spoke calls the Anthropic Claude API correctly — model selection, thinking/effort,
-> request surface, and prompt caching — for the **current** model generation (Opus 4.8 / Sonnet 4.6 /
-> Haiku 4.5). Consumed read-only via `consume.sh`; this is the floor every AI call site meets.
+> request surface, and prompt caching — for the **current** models (Opus 5.6 / Sonnet 5.6 / Haiku 5.5) and
+> the 4.x models still served. Consumed read-only via `consume.sh`; this is the floor every AI call site meets.
 
 This standard is **the API contract**, not the routing decision. *Which* tier a call lands on and
 *which* model populates it is owned by [`frameworks/model-routing`](../model-routing/README.md) (the
@@ -14,8 +14,8 @@ request to Anthropic is shaped* once routing has decided to make one.
 
 **`claude-opus-5-6`** is the default frontier/reasoning model: 1M context, 128K max output, adaptive
 thinking, effort up to `max`. It needs 30-day data retention; under zero data retention use
-`claude-opus-5-5`. Never call it directly — it is the tier-4 substrate behind the gateway
-(see "Composition" below). Never hardcode it; the alias comes from routing config.
+`claude-opus-5-5`, unless Anthropic has approved the organization to use 5.6 that way. Never call it
+directly — it is the tier-4 substrate behind the gateway (see "Composition" below). Never hardcode it; the alias comes from routing config.
 
 | Model | Context | Max output | Role | Thinking | Effort ceiling | Temp/top_p/top_k |
 |-------|---------|-----------|------|----------|----------------|------------------|
@@ -40,7 +40,7 @@ and handle `stop_reason` `refusal` and `schema_enforcement_failed`. Haiku 5.5 re
 
 | You may find | Replace with |
 |--------------|--------------|
-| `claude-opus-5-5` and older | `claude-opus-5-6` |
+| `claude-opus-5-5` and older | `claude-opus-5-6` (keep 5.5 under zero data retention) |
 | `claude-sonnet-5-5` and older | `claude-sonnet-5-6` |
 | `claude-haiku-4-5` and older | `claude-haiku-5-5` |
 | any date-suffixed opus/sonnet alias | the bare alias |
@@ -101,6 +101,7 @@ it*. Render order is **tools → system → messages**.
 
   | Model | Min prefix |
   |-------|-----------|
+  | `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` | **512 tokens** |
   | `claude-opus-4-8` | **1,024 tokens** |
   | `claude-sonnet-4-6` | 1,024 tokens |
   | `claude-haiku-4-5` | 4,096 tokens |
@@ -109,7 +110,7 @@ it*. Render order is **tools → system → messages**.
   > is from the live official caching doc and is authoritative — use 1,024.
 
 - **Pricing (opus-4-8)**: `$5 / $25` per MTok (input / output). 5m cache write = `1.25×` base input;
-  1h write = `2×`; cache read = `0.1×`.
+  1h write = `2×`; cache read = `0.1×`. Current prices: [request-surface.md](./request-surface.md).
 - **Verify** with `usage.cache_read_input_tokens`. If it is `0` across identical-prefix requests, a
   silent invalidator is at work — `datetime.now()` in the system prompt, unsorted JSON, or a varying
   tool set between calls.

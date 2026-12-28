@@ -13,9 +13,9 @@
    observability + billing aggregation and is an anti-pattern.
 2. **Never hardcode a model name in code.** The exact ID comes from routing config, not a string literal
    in a handler. This file tells the router *which* ID is current; code reads it from config.
-3. **Exact-ID only, never a date suffix on an alias.** Use the bare alias (`claude-opus-5-6`). Appending
-   a date (`claude-opus-5-6-20260205`) pins a snapshot that the API treats as a distinct, often-retired
-   ID and is an anti-pattern. Aliases auto-resolve to the current snapshot.
+3. **Exact-ID only, never a date suffix on an alias.** Use the bare alias (`claude-opus-5-6`). From
+   the 4.6 models on, that ID is itself the fixed snapshot: a dated form (`claude-opus-5-6-20260205`) is
+   not a valid model ID.
 4. **Never downgrade silently for cost.** Cost control is the router's job (tier 1 local first, budget
    caps). Swapping Opus→Haiku inside a frontier code path to save money, without a documented quality
    gate, is a silent regression. Escalate by policy, downgrade by eval.
@@ -48,7 +48,7 @@ Any ID below is retired or out of date. Replace at the routing-config level; do 
 
 | If you see… | Migrate to |
 |-------------|------------|
-| `claude-opus-5-5` and older | `claude-opus-5-6` |
+| `claude-opus-5-5` and older | `claude-opus-5-6` (needs 30-day data retention; keep 5.5 under zero data retention) |
 | `claude-sonnet-5-5` and older | `claude-sonnet-5-6` |
 | `claude-haiku-4-5` and older | `claude-haiku-5-5` |
 | **any** date-suffixed opus/sonnet alias (e.g. `…-20260205`) | the bare alias above |
@@ -110,12 +110,13 @@ Every spoke that calls Claude SHOULD cache its stable prefix. Mechanics:
 
   | Model | Min cacheable prefix |
   |-------|----------------------|
+  | `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` | **512 tokens** |
   | `claude-opus-4-8` | **1,024 tokens** |
   | `claude-sonnet-4-6` | 1,024 tokens |
   | `claude-haiku-4-5` | 4,096 tokens |
 
   > ⚠️ Nuance: an older cached skill table listed **4,096** as the opus-4-8 minimum. The live Anthropic
-  > doc says **1,024** — that value is authoritative. Use 1,024 for opus/sonnet, 4,096 for haiku.
+  > doc says **1,024** — that value is authoritative. Go by the exact model, not the family.
 
 - **Pricing `claude-opus-4-8`**: `$5` / `$25` per MTok (input / output). 5m cache **write** = 1.25× base
   input; 1h write = 2× base input; cache **read** = 0.1× base input.

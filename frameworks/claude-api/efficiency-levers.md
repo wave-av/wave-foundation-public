@@ -16,6 +16,7 @@ showed **~$7.4k/7d**, ~all interactive Claude Code on Opus 4.8/4.7. Caching was 
 > per-token rate as a 9k-token request." Empirically confirmed from `cost_report`: Opus 4.8 cache-read at
 > >200k = **exactly $0.50/MTok** (= base ×0.1), output >200k = **exactly $25/MTok** (= base). The
 > "…- 1M Context" billing lines are **informational labels, not a premium.** Dropping `[1m]`→200k saves $0.
+> **Exception: Haiku 5.5** costs five times more once a prompt passes 100K tokens ($0.50/$2.50, not $0.10/$0.50).
 
 1. **Model tier — the biggest controllable lever.** Audit was **100% Opus, $0 Sonnet/Haiku.** Sonnet 4.6 is **~40% cheaper across the board** ($3/$15 + $0.30 cache-read vs Opus $5/$25 + $0.50); Haiku 4.5 ~80% cheaper ($1/$5); local = $0. Route routine/mechanical work to Sonnet/Haiku/local (the Leveragizer, lever #1 below); reserve Opus for genuinely hard reasoning. **Don't silently downgrade a frontier path without an eval gate.**
 2. **Context VOLUME (not window size).** The bill ≈ tokens × rate, and rate is already minimized (caching + tier). 5.58B cache-read tokens/7d means huge prompts are re-read **every turn** at $0.50/MTok (~$2.8k/7d just in reads) + 452M cache **writes** ($6.25/MTok 5m, the single biggest line). Fewer tokens in context = fewer billed tokens regardless of caching: load fewer files, `/clear` between tasks, lean on compaction, prune system bloat.
@@ -28,10 +29,10 @@ showed **~$7.4k/7d**, ~all interactive Claude Code on Opus 4.8/4.7. Caching was 
 | # | Lever | Saves | Enable | Don't, when |
 |---|-------|-------|--------|-------------|
 | 1 | **Model-downgrade routing** | Most of the bill — never pay Opus rates for a Haiku-class task | route cheap→escalate (`frameworks/model-routing`); local tier for internal traffic | a known-hard task that will just round-trip and escalate anyway |
-| 2 | **Prompt caching** | ~0.1× input price on a repeated stable prefix | `cache_control:{type:"ephemeral"}` on the **last stable** block (tools→system→messages render order: one breakpoint on the last `system` block also caches the tools before it) | the prefix genuinely varies per request (you'd only pay the write premium) — mark `cache-exempt` |
-| 3 | **`output_config.effort`** | Fewer/again-consolidated tool calls + less preamble at lower effort | `effort: low\|medium\|high\|xhigh\|max` (default `high`; per-route — `low` for extraction/summary, `high`/`xhigh` for reasoning/code) | correctness-critical work — keep `high`/`max` |
+| 2 | **Prompt caching** | ~0.1× input price or less on a repeated stable prefix | `cache_control:{type:"ephemeral"}` on the **last stable** block (tools→system→messages render order: one breakpoint on the last `system` block also caches the tools before it) | the prefix genuinely varies per request (you'd only pay the write premium) — mark `cache-exempt` |
+| 3 | **`output_config.effort`** | Fewer/again-consolidated tool calls + less preamble at lower effort | `effort: low\|medium\|high\|xhigh\|max` (default `high`, `medium` on Opus 5.5 / 5.6, Sonnet 5.6 and Haiku 5.5; per-route — `low` for extraction/summary, `high`/`xhigh` for reasoning/code) | correctness-critical work — keep `high`/`max` |
 | 4 | **Streaming (>~16K out)** | Avoids SDK/HTTP timeouts on long output (not $, but prevents wasted full retries) | `stream:true` + accumulate (chassis auto-streams when `max_tokens > 16000`) | tiny responses — needless complexity |
-| 5 | **1h cache TTL** | Keeps a prefix warm across gaps > 5 min (2× write cost, 0.1× reads) | `cache_ttl:"1h"` → `cache_control:{type:"ephemeral",ttl:"1h"}` | steady traffic with < 5 min gaps — the 5 min default already hits |
+| 5 | **1h cache TTL** | Keeps a prefix warm across gaps > 5 min (2× write cost, 0.1× reads or less) | `cache_ttl:"1h"` → `cache_control:{type:"ephemeral",ttl:"1h"}` | steady traffic with < 5 min gaps — the 5 min default already hits |
 | 6 | **`service_tier:"flex"`** | Lower price on latency-tolerant calls | `service_tier:"flex"` (passthrough) | user-facing/interactive paths — flex may queue |
 | 7 | **`context_management` (clear_tool_uses)** | Drops stale tool results server-side so you stop re-sending them → fewer input tokens/turn | `context_management:{edits:[{type:"clear_tool_uses_20250919"}]}` + beta header | short conversations — nothing to clear |
 | 8 | **Compaction (beta)** | Auto-summarizes history near the context limit instead of erroring/truncating | beta `compact-2026-01-12`; **append `response.content` (not just text)** each turn | one-shot calls |
@@ -48,7 +49,7 @@ See [`cache-diagnostics.md`](./cache-diagnostics.md) for the miss-reason → fix
 ## Opus 4.8 request-shape constraints (not levers, but required)
 - **No `temperature`/`top_p`/`top_k`** on Opus 4.8/4.7 → HTTP 400. Steer via `effort` + `thinking:{type:"adaptive"}`.
 - **`budget_tokens` removed** on Opus 4.7/4.8 → adaptive thinking only.
-- **Min cacheable prefix:** Fable 5 = **512** (1,024 on Bedrock); Opus 4.8 + Sonnet 4.6/4.5 = **1,024**; Opus 4.7 = **2,048**; Opus 4.6/4.5 + Haiku 4.5 = 4,096. Below it, caching silently no-ops — verify with `usage.cache_read_input_tokens`. (Full table + nuance in `model-matrix.md`.)
+- **Min cacheable prefix:** Opus 5.6, Sonnet 5.6 and Haiku 5.5 = **512**; Fable 5 = **512** (1,024 on Bedrock); Opus 4.8 + Sonnet 4.6/4.5 = **1,024**; Opus 4.7 = **2,048**; Opus 4.6/4.5 + Haiku 4.5 = 4,096. Below it, caching silently no-ops — verify with `usage.cache_read_input_tokens`. (Full table + nuance in `model-matrix.md`.)
 - Structured outputs: every `object` in a JSON schema needs `"additionalProperties": false` (see `model-matrix.md`).
 
 ## What WAVE has wired today

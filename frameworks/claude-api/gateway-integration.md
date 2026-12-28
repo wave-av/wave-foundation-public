@@ -44,9 +44,9 @@ already chosen `claude-opus-5-6` (or sibling) and a frontier egress; it governs 
 
 ## Chassis request-rewrite contract (frontier path only)
 
-When the chassis routes to the **frontier** (hosted Anthropic) for an Opus-tier model, it MUST normalize
-the request before forwarding. The call site may emit a generation-neutral body; the chassis makes it
-**Opus-4.8/4.7-legal**. Order matters because the cache prefix is byte-matched.
+When the chassis routes to the **frontier** (hosted Anthropic) for Opus 4.7+, Sonnet 5+ or Haiku 5.5, it MUST
+normalize the request before forwarding. The call site may emit a generation-neutral body; the chassis
+makes it legal for the model. Order matters because the cache prefix is byte-matched.
 
 | # | Rewrite | Why | Failure if skipped |
 |---|---------|-----|--------------------|
@@ -61,8 +61,8 @@ the request before forwarding. The call site may emit a generation-neutral body;
 > `top_k` are still accepted only by Sonnet 4.6, Opus 4.6 and Haiku 4.5 (and older), and only on
 > `anthropic-version: 2023-06-01` with thinking off (rule 1 is a no-op there); with thinking on they are
 > restricted on every model, and on `2026-10-21` every model returns a 400.
-> Sonnet 5.5 and Haiku 5.5 return a 400 on a non-default value and Sonnet 5 on any value, so rule 1
-> applies to them as it does on Opus 4.7+. Haiku 4.5 has no `effort`. The chassis keys the rewrite off
+> Sonnet 5 and later and Haiku 5.5 return a 400 on a non-default value, and on `budget_tokens`, so rules
+> 1 and 2 apply to them as they do on Opus 4.7+. Haiku 4.5 has no `effort`. The chassis keys the rewrite off
 > the resolved alias, not the tier name.
 
 ### Known shim gap (flag, don't silently inherit)
@@ -90,8 +90,8 @@ this doc specifies. Until then, treat the table above as the contract every Opus
 # + cache_control{type:"ephemeral"} on the last shared tools/system block (≤4 breakpoints)
 ```
 
-The neutral body is portable across tiers (local 30B / Sonnet / Haiku); the Opus-legalization happens
-**only** when routing egresses to the Opus frontier. That is the whole point of the seam.
+The neutral body is portable across tiers (local 30B, Sonnet 4.6, Haiku 4.5); the rewrite happens
+**only** when routing egresses to a model that needs it. That is the whole point of the seam.
 
 ## Mid-conversation & pre-warm (preserve the cached prefix)
 
@@ -118,7 +118,7 @@ The neutral body is portable across tiers (local 30B / Sonnet / Haiku); the Opus
 - ❌ Hardcoding the model alias at the call site instead of taking it from routing config.
 - ❌ Hand-rolled retries with the provider SDK — use the gateway's retry semantics (see [`model-routing`](../model-routing/README.md#anti-patterns)).
 - ❌ Forwarding `temperature` / `top_p` / `top_k` / `thinking.budget_tokens` to an Opus-tier frontier (→ 400) — the chassis must strip them.
-- ❌ Keying rule 1 off the tier name instead of the resolved alias: forwarding a non-default `temperature` / `top_p` / `top_k` to Sonnet 5.5, Sonnet 5 or Haiku 5.5 returns a 400, while on `2023-06-01` with thinking off they are still valid on Sonnet 4.6 and Haiku 4.5.
+- ❌ Keying rule 1 off the tier name instead of the resolved alias: forwarding a non-default `temperature` / `top_p` / `top_k` to Sonnet 5 or later, or to Haiku 5.5, returns a 400, while on `2023-06-01` with thinking off they are still valid on Sonnet 4.6 and Haiku 4.5.
 - ❌ Date-suffixing an alias (`claude-opus-4-8-20260...`) anywhere in routing or call config.
 - ❌ Setting `cache_control` on the per-request placeholder/user message instead of the last shared block (no prefix to reuse).
 

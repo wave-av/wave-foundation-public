@@ -81,7 +81,7 @@ placeholder so Claude knows. `clear_tool_inputs:true` also drops the tool call p
 
 **Thinking block clearing** (`clear_thinking_20251015`) — `keep:{type:thinking_turns, value:N}` or
 `keep:"all"`. **Default varies by model — set `keep` explicitly if you route across tiers.** Opus 4.5+
-and Sonnet 4.6+ keep all prior thinking by default; earlier Opus/Sonnet + all Haiku keep last turn only.
+and Sonnet 4.6+ keep all prior thinking by default; so does Haiku 5.5; earlier Opus/Sonnet + Haiku 4.5 keep last turn only.
 
 ```python
 context_management={"edits": [
@@ -113,7 +113,7 @@ final `message_delta`.
 
 ## Context windows + overflow
 
-- **1M tokens**: `claude-opus-4-8` / `-4-7` / `-4-6`, `claude-sonnet-4-6` (Claude API, Bedrock, Vertex).
+- **1M tokens**: `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5`, `claude-opus-4-8` / `-4-7` / `-4-6`, `claude-sonnet-4-6` (Claude API, Bedrock, Vertex).
   Microsoft Foundry caps opus-4-8 at **200k**. `claude-haiku-4-5` = 200k.
 - Up to 600 images/PDF pages per request (100 on 200k-window models); watch request-size limits.
 - **Thinking is stripped automatically** from prior turns — `context_window = (input - prior_thinking)
@@ -145,7 +145,7 @@ billable call. Token counting does **not** use caching (passing `cache_control` 
 
 ## Mid-conversation system messages (operator channel)
 
-Opus-4-8 only, **no beta header**. Append a `{"role":"system"}` entry to `messages[]` to add an
+Opus 4.8+, Sonnet 5.5+, Haiku 5.5 and Fable (not Sonnet 5, which returns a 400), **no beta header**. Append a `{"role":"system"}` entry to `messages[]` to add an
 authoritative instruction mid-session **without** editing the top-level `system` field — which would
 re-hash the prefix and bust the cache for everything after it.
 
@@ -183,7 +183,7 @@ sent one. **Not a security boundary** — it grants priority, not trust; sanitiz
 - ❌ Appending `response.content[0].text` instead of the full `response.content` after compaction —
   drops the `compaction` block and the next request re-sends (or errors on) the whole history.
 - ❌ Editing the top-level `system` field mid-session when you mean to add an instruction — bust the
-  cache. Use a mid-conversation system message (opus-4-8) instead.
+  cache. Use a mid-conversation system message instead.
 - ❌ Relying on the per-model `clear_thinking` / Opus-vs-Sonnet defaults while routing across tiers —
   set `keep` explicitly.
 - ❌ Tool-result clearing without `clear_at_least` — small clears bust the cache for no net win.

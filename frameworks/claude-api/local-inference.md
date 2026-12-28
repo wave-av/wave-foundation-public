@@ -31,7 +31,7 @@ truth; read it, don't memorize model names here).
 
 | Capability | Local-capable? | Studio champion | Quality bar | Escalation trigger → hosted |
 |---|---|---|---|---|
-| **reasoning / codegen** | ⚠️ scan-only | `wave-qwen3-coder-30b` (code, ci_lb 0.84); `wave-deepseek-r1-32b` (reasoning, think ON ≥2000) | ci_lb ≥ 0.80 on bench axis | **new-API correctness**, schema-migration drafting, prod codegen → `claude-opus-4-8` |
+| **reasoning / codegen** | ⚠️ scan-only | `wave-qwen3-coder-30b` (code, ci_lb 0.84); `wave-deepseek-r1-32b` (reasoning, think ON ≥2000) | ci_lb ≥ 0.80 on bench axis | **new-API correctness**, schema-migration drafting, prod codegen → `claude-opus-5-6` |
 | **embeddings** | ✅ yes | local embed model (Studio) | recall@k on a seeded eval set | none (stable axis); escalate only if vendor-parity required by contract |
 | **classification / moderation** | ✅ yes (default) | `wave-router` (~30ms JSON), `wave-granite4` cheap-first | conformal **singleton** set | **ambiguous set** (non-singleton) → escalate the underlying task |
 | **vision / PDF** | ❌ no local champion | — | n/a | **always** → `claude-opus-5-6` / `claude-sonnet-5-6` (Files API, [`files-and-media.md`](./files-and-media.md)) |
@@ -63,7 +63,7 @@ local champion** in champions.json and escalate to Claude by default (safe).
 
 ```text
 # default internal path — Leveragizer tiers 1→4
-local_champion → gateway(claude_sonnet) → direct(claude_opus_4_8) → human
+local_champion → gateway(claude_sonnet) → direct(claude_opus_5_6) → human
 ```
 
 Triggers, in priority order, that bypass local **at the call site** (document the bypass — never a
@@ -185,7 +185,7 @@ curl https://api.anthropic.com/v1/messages \
 
 - [#21] 0-cost local batch loop on Studio for internal evals (the sovereign Batch substitute).
 - [#23] Per-user LOCAL routing (sovereign tier) for our USERS — same attribution path as hosted.
-- [#22] Migrate dispatch-routing / sovereign spokes to `claude-opus-4-8` escalation + adopt this
+- [#22] Migrate dispatch-routing / sovereign spokes to `claude-opus-5-6` escalation + adopt this
   matrix.
 
 ## Related

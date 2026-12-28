@@ -62,7 +62,7 @@ Per-result token fields — **the canonical numbers for cache-hit verification**
 | Field | Meaning |
 |-------|---------|
 | `uncached_input_tokens` | Input not served from cache |
-| `cache_read_input_tokens` | Cache hits (priced **0.1×**) — see [`prompt-caching.md`](./prompt-caching.md) |
+| `cache_read_input_tokens` | Cache hits (priced **0.1×**, or less on newer models) — see [`prompt-caching.md`](./prompt-caching.md) |
 | `cache_creation.ephemeral_5m_input_tokens` | 5m write (**1.25×**) |
 | `cache_creation.ephemeral_1h_input_tokens` | 1h write (**2×**) |
 | `output_tokens` | Generated |
