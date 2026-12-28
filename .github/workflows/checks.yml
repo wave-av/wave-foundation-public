@@ -153,7 +153,7 @@ jobs:
           #
           # VENDORED BY DECLARATION (#1160). The `staging/*` rule above encodes ONE spelling of
           # "harvested", and it is wave-foundation's own. A consumer whose harvested corpus is
-          # organised by vendor (wave-research: betterstack/ devin/ kernel/ codecov/) is punished
+          # organised by vendor (private-repo: betterstack/ devin/ kernel/ codecov/) is punished
           # for a BETTER layout — its 3,402-line `codecov/api/openapi.yaml` is a crawled upstream
           # artifact that DECOMPOSE cannot address, because we do not author it. So the path rule
           # stays a path rule and becomes declarable: a repo marks its harvested trees
@@ -305,11 +305,11 @@ jobs:
           BASELINE=".github/.token-budget-baseline"
           ALLOWLIST=".github/.filesize-allowlist"
           BASE_REF="${PR_BASE_SHA:-${MERGE_BASE_SHA:-$PUSH_BEFORE_SHA}}"
-          # GITHUB'S SYNTHETIC PR MERGE COMMIT (claude-workstation#1605). actions/checkout resolves
+          # GITHUB'S SYNTHETIC PR MERGE COMMIT (private-repo#1605). actions/checkout resolves
           # `refs/pull/N/merge` on pull_request events — a merge of the CURRENT base branch into the
           # PR head — while PR_BASE_SHA is frozen at the base-branch tip from when the event fired.
           # Diffing that stale base against the merge commit reports every PEER commit merged in
-          # between as ADDED work belonging to THIS pull request. Measured on claude-workstation
+          # between as ADDED work belonging to THIS pull request. Measured on private-repo
           # #1591: the voice gate failed the PR over a `human` line in a plan doc it never touched,
           # already on main from someone else's merged work, and named that author's file in the
           # annotation. It fires precisely when a branch falls behind its base, which on a busy repo
@@ -425,7 +425,7 @@ jobs:
               # allowlisted file that had grown past $BYTE_MAX left NO trace anywhere: the summary
               # printed `0 over-cap file(s) in the changed set`, byte-identical to a genuinely clean
               # diff. Proven live — .github/workflows/auto-merge.yml went 64097 -> 67075 bytes in
-              # claude-workstation#2393 and this gate reported 0. The EXEMPTION IS UNCHANGED (still an
+              # private-repo#2393 and this gate reported 0. The EXEMPTION IS UNCHANGED (still an
               # unconditional `continue`, still no effect on $fail); only its silence is fixed.
               b=$(wc -c <"$f")
               if [ "$b" -gt "$BYTE_MAX" ]; then
@@ -497,7 +497,7 @@ jobs:
           # (a DIFFERENT law from the file-size one above — declared via the marker above so the
           # gate-scope drill groups it separately; an undeclared divergent scan set stays a failure).
           # The governance-energy-budget law (born de-board-org-psy lane 2026-08-31, canon
-          # claude-workstation governance/research/thinker-canon/de-board-organizational-psychoanalysis.md,
+          # private-repo governance/research/thinker-canon/de-board-organizational-psychoanalysis.md,
           # De Board ch.10): governance prose spends the psychic energy budget it exists to free —
           # judge organizational design by how much energy it leaves for the task. This gate governs
           # the STANDING READ: every session pays for AGENTS.md and SKILL.md bytes. Diff-scoped like
@@ -673,7 +673,7 @@ jobs:
           #
           # WHY THIS MATTERS beyond convenience: hooks and CLI tooling authored on macOS are today
           # certified only on ubuntu, which produces MISDIRECTED signals — green in CI, red on the
-          # machine that actually runs them (claude-workstation#1542/#1547). A macOS leg is the only
+          # machine that actually runs them (private-repo#1542/#1547). A macOS leg is the only
           # thing that catches the behavioural half of that class, and Xcode/iOS CI will need this
           # same entry.
           #
@@ -737,7 +737,7 @@ jobs:
               # as shadow — see the provenance-ledger check below, which fails closed if this is ever
               # flipped to "enforce" without a matching frameworks/gates/rule-promotions.jsonl grant).
               "rule7": "shadow",
-              # rule8 — push+pull_request double-run detector (SHADOW; cost-grounded, wave-rig#174
+              # rule8 — push+pull_request double-run detector (SHADOW; cost-grounded, private-repo#174
               # durable fix). New rule, enters shadow per pipeline rule; see check_fn:rule8 below for
               # the full predicate + why enforce/canary is deferred.
               "rule8": "shadow",
@@ -832,7 +832,7 @@ jobs:
               if enforce_here:
                   enforce_violations += 1
                   # rule=<id> tag (WAS joint #3 Layer 3-3, adaptive-immunity tripwire) mirrors the
-                  # shadow branch's tagging below so census-side telemetry (wave-rig
+                  # shadow branch's tagging below so census-side telemetry (private-repo
                   # was-shadow-telemetry.mjs) can tally fleet-wide ENFORCE firings per rule the same
                   # way it already tallies shadow firings — the input the post-promote tripwire
                   # needs to compute each enforce rule's fleet failure-rate. Purely additive to the
@@ -841,7 +841,7 @@ jobs:
               else:
                   shadow_violations += 1
                   # Developer-facing signal ONLY. Fleet-wide shadow measurement is census-side
-                  # (wave-rig #175 runs this lint over every repo), NOT scraped from CI runs — a
+                  # (private-repo #175 runs this lint over every repo), NOT scraped from CI runs — a
                   # dormant repo never runs CI, so CI-scraping would be sampling-biased. [F1]
                   print(f"::notice::WAS-SHADOW rule={rule_id} :: {msg}")
 
@@ -970,7 +970,7 @@ jobs:
 
               # check_fn:rule8 begin
               # Rule 8 (SHADOW, agent-authored — cost-grounded fleet-wide push+PR double-run,
-              # wave-rig#174 durable fix). A workflow with BOTH a pull_request(_target) trigger AND
+              # private-repo#174 durable fix). A workflow with BOTH a pull_request(_target) trigger AND
               # a push trigger runs TWICE for the same commit unless the push is scoped to ONLY the
               # repo's merge-target branch(es) (a legit post-merge gate, e.g. a post-merge deploy).
               # Merge targets = the repo default branch (git-derived, _default_branch() above) PLUS
@@ -993,12 +993,12 @@ jobs:
               # actual RUN-EVENT data (which trigger fired, whether the job body executed) before a
               # promotion to enforce/canary-enforce can be justified — that join is a documented
               # follow-up, not yet built. Until then this only MEASURES fleet firing-rate (mirrors
-              # rule7's census-side model — wave-rig #175 runs this lint over every repo).
+              # rule7's census-side model — private-repo #175 runs this lint over every repo).
               if has_pr and has_push and not _push_scoped_to_merge_targets_only(push):
                   w("rule8", f"{_safe(path)}: has both pull_request(_target): and push: triggers "
                     f"and push isn't scoped to ONLY merge-target branch(es) "
                     f"{_safe(sorted(MERGE_TARGETS))} — a single commit can fire this workflow "
-                    f"TWICE (fleet-wide push+PR double-run cost — wave-rig#174)")
+                    f"TWICE (fleet-wide push+PR double-run cost — private-repo#174)")
               # check_fn:rule8 end
 
               # check_fn:rule9 begin
@@ -1459,11 +1459,11 @@ jobs:
           # Prefer the event's own base SHA (no network, always correct for the PR being gated) and
           # fall back to the remote query only if it is absent.
           BASE_REF="${PR_BASE_SHA:-${MERGE_BASE_SHA:-$PUSH_BEFORE_SHA}}"
-          # GITHUB'S SYNTHETIC PR MERGE COMMIT (claude-workstation#1605). actions/checkout resolves
+          # GITHUB'S SYNTHETIC PR MERGE COMMIT (private-repo#1605). actions/checkout resolves
           # `refs/pull/N/merge` on pull_request events — a merge of the CURRENT base branch into the
           # PR head — while PR_BASE_SHA is frozen at the base-branch tip from when the event fired.
           # Diffing that stale base against the merge commit reports every PEER commit merged in
-          # between as ADDED work belonging to THIS pull request. Measured on claude-workstation
+          # between as ADDED work belonging to THIS pull request. Measured on private-repo
           # #1591: the voice gate failed the PR over a `human` line in a plan doc it never touched,
           # already on main from someone else's merged work, and named that author's file in the
           # annotation. It fires precisely when a branch falls behind its base, which on a busy repo
@@ -1501,11 +1501,11 @@ jobs:
             *frameworks/copywriting/*|*voice-and-tone*) return 1 ;;
             *CHANGELOG.md) return 1 ;;   # git-cliff-generated from commit history — not authored copy
             *code-index/CATALOG.md) return 1 ;;   # code-index.mjs-generated code catalog — quotes identifiers (e.g. learning-admit's `human:` producer), not authored copy
-            # claude-workstation#2109. Internal engineering plans are not marketing copy, and this
+            # private-repo#2109. Internal engineering plans are not marketing copy, and this
             # rule is scoped to marketing copy by its own header. `governance/plans/**` holds
             # north-star epics and phase documents whose whole job is discussing agents, reviewers
             # and operators — so "human" there is the PRECISE word, contrasted with crawler/bot, not
-            # a lapse in voice. Measured on claude-workstation #1922 and #1935: both failed on an
+            # a lapse in voice. Measured on private-repo #1922 and #1935: both failed on an
             # added `_Status:` marker line reading "crawler vs human vs allow-listed bot". This is
             # not a vocabulary gap to patch by extending the ignore list below — that list already
             # carves out human-in-the-loop / human review / human oversight, i.e. the intent to
@@ -1516,7 +1516,7 @@ jobs:
             # repo-relative, so anchoring means only a REAL top-level governance tree matches. A
             # leading wildcard would also exempt `marketing/site/governance/plans/`, letting a
             # customer-facing page opt out of a copy rule by its directory name.
-            # SAME RULING, TWO MORE INTERNAL TREES (claude-workstation#2847): research prose and the
+            # SAME RULING, TWO MORE INTERNAL TREES (private-repo#2847): research prose and the
             # READMEs of internal governance tooling. Measured there — 5 files, ~11 added lines — and
             # one is a VERBATIM QUOTATION (`Schulman: "human data... hard for a model to fit"`) whose
             # only in-repo remedy is to falsify it, the outcome the fenced-block carve-out below
@@ -1532,7 +1532,7 @@ jobs:
           # Generated files are NOT authored copy: skip anything that self-declares as generated in
           # its first 5 lines (same invariant as the token-budget gate's AUTO-GENERATED exemption
           # above). Catalogs/indexes quote identifiers + third-party plugin descriptions verbatim
-          # (first hits: code-index + capability CATALOG.md, claude-workstation#366) — the marker,
+          # (first hits: code-index + capability CATALOG.md, private-repo#366) — the marker,
           # not the path, is the durable signal. Authored marketing never carries "Do not hand-edit".
           is_generated() { head -5 "$1" 2>/dev/null | grep -qiE 'AUTO-GENERATED|@generated|Generated by|Do not hand-edit'; }
           # ENUMERATE FIRST, CHECK THE STATUS, THEN LOOP — see the file-size gate for the class.
@@ -1567,7 +1567,7 @@ jobs:
             fsafe=${f//'%'/%25}; fsafe=${fsafe//$'\r'/%0D}; fsafe=${fsafe//$'\n'/%0A}
             fsafe=${fsafe//:/%3A}; fsafe=${fsafe//,/%2C}
             # ADDED LINES ONLY. Grepping the whole file attributed pre-existing prose to whoever next
-            # touched it: on claude-workstation#1531 four files failed and THREE had zero occurrences
+            # touched it: on private-repo#1531 four files failed and THREE had zero occurrences
             # on any added line (#1351). The two steps below are deliberately separate because their
             # failure modes are opposite and must not be conflated:
             #   1. `git diff` failing is a BROKEN GATE -> error + non-zero, never a silent pass.
@@ -1600,7 +1600,7 @@ jobs:
             # command substitution — single quotes are exactly right and must not become double quotes.
             case "$f" in *.md|*.mdx) span='s/`[^`]*`/ /g' ;; *) span='' ;; esac
             # FENCED BLOCKS are exempt in markdown, for the same reason code spans are
-            # (claude-workstation#2744): their contents are QUOTED SOURCE, not authored copy.
+            # (private-repo#2744): their contents are QUOTED SOURCE, not authored copy.
             # Measured on the pre-fix gate, all flagged: `human: true` (yaml key),
             # `SELECT human FROM actors;`, `type Actor = human | agent;`, `actor=human tier=1`.
             # A docs PR quoting any of those got a BLOCKING red check whose only in-repo remedy
@@ -1794,7 +1794,7 @@ jobs:
   # "Re-run". Deliberately do NOT tell callers to add `edited` to their pull_request `types:`:
   # `edited` fires at an UNCHANGED head SHA — with cancel-in-progress:true that is the rule9/#1020
   # cancelled-check-run-debris class — and review bots edit PR bodies repeatedly, so the ENTIRE
-  # gate would re-run several times per PR (the rule8/wave-rig#174 double-run cost class).
+  # gate would re-run several times per PR (the rule8/private-repo#174 double-run cost class).
   #
   # Also guards pull_request_target: a consumer whose gate runs on that event (fork PRs needing
   # secrets) would otherwise get a silently-SKIPPED pr-body job while enforce_pr_body reads true

@@ -38,7 +38,7 @@ jobs:
       - run: pip install zizmor==1.25.2
       - uses: dopplerhq/cli-action@4819d808ab99e5cde19a0637a16536a4038fad73 # v4.0.1
       # Online audits (impostor-commit, known-vulnerable actions via GHSA) need a token that can
-      # ALSO read the PRIVATE org sibling claude-workstation — wave-sec-gate.yml's `uses:` ref.
+      # ALSO read the PRIVATE org sibling private-repo — wave-sec-gate.yml's `uses:` ref.
       # The repo-scoped github.token 404s on it, and impostor-commit dies with a FATAL
       # "no audit was performed" error — not a finding, so neither .github/zizmor.yml rules nor
       # inline `# zizmor: ignore[...]` comments can suppress it (verified on 1.25.2 and 1.29.0).

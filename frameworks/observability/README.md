@@ -2,7 +2,7 @@
 
 > How every WAVE spoke reports errors, raises ops alerts, and routes user feedback — one pattern,
 > consumed not copied. Reference implementation: [`scaffolder/templates/observability/notify.ts`](../../scaffolder/templates/observability/notify.ts),
-> proven in prod as `wave-av/wave-dispatch:edge-router/notify.ts`.
+> proven in prod as `wave-av/private-repo:edge-router/notify.ts`.
 
 ## Package (preferred): `@wave-av/observability`
 
@@ -127,7 +127,7 @@ the same `notifyOps`/`OPS_WEBHOOK_URL` channel it guards.
 
 > **Fleet status (2026-06-06):** all **49** live application Workers on the spoke CF account are wired
 > with a per-spoke DSN (task #52/#76); `notifyOps` is live fleet-wide. The completeness check caught
-> `wave-web-www-production` live-but-unmapped and it was added + wired. DSNs live only in each Worker's
+> `private-repo-production` live-but-unmapped and it was added + wired. DSNs live only in each Worker's
 > CF secret store, not here. **Gotcha:** the CF secrets API returns HTTP **201** on a first-time CREATE
 > (200 on update) — both are success.
 
@@ -141,6 +141,6 @@ the same `notifyOps`/`OPS_WEBHOOK_URL` channel it guards.
 
 ## Source & provenance
 
-This pattern was extracted from `wave-av/wave-dispatch:edge-router/notify.ts` (#25/#26), which has run in
+This pattern was extracted from `wave-av/private-repo:edge-router/notify.ts` (#25/#26), which has run in
 production since 2026-05. The dispatch copy remains the canonical reference for behavior; changes to the
 standard land here first, then dispatch and other spokes re-consume.
