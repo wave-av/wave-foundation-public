@@ -116,12 +116,12 @@ it*. Render order is **tools → system → messages**.
 - **Pre-warm** with a `max_tokens:0` request: it writes the cache and returns `content:[]`. Put the
   `cache_control` on the last SHARED block (system/tools), **not** on the placeholder user message.
 - **Mid-conversation operator instructions**: append a `{role:"system", ...}` entry to `messages[]`
-  (no beta header; Opus 4.8+, Sonnet 5.5, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400)
+  (no beta header; Opus 4.8+, Sonnet 5.5+, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400)
   instead of editing the top-level `system` — editing top-level `system` invalidates the cached prefix.
 
 ## What good looks like
 
-> Default `claude-opus-4-8` (bare alias, no date) reached via the gateway · adaptive thinking, no
+> Default `claude-opus-5-6` (bare alias, no date) reached via the gateway · adaptive thinking, no
 > `budget_tokens`/`temperature` · structured outputs not prefills · streaming over 16K · `stop_reason`
 > handled · stable prefix cached with a verified non-zero `cache_read_input_tokens`.
 

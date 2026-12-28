@@ -51,7 +51,7 @@ From Anthropic's migration guide, read 2026-12-24. Moving code here from an olde
 Models **before** the 4.6/4.7/4.8 line (Opus 4.6/4.5, Sonnet 4.5/4, all Haiku ≤4.5) do **not**
 support adaptive thinking — they require **manual** `thinking:{type:"enabled", budget_tokens:N}` and
 **reject** `thinking:{type:"adaptive"}`. Opus 4.6 / Sonnet 4.6 accept *both* (manual is deprecated).
-`effort` is supported on Opus 4.5/4.6 + Sonnet 4.6 but **not** on any Haiku. Treat anything older as a
+`effort` is supported on Opus 4.5/4.6 + Sonnet 4.6 but **not** on Haiku 4.5 or older. Treat anything older as a
 distinct routing class — see [model-selection.md](./model-selection.md) for the retired-model map.
 
 ---

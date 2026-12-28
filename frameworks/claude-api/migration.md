@@ -132,7 +132,7 @@ Per the live Anthropic prompt-caching doc:
 - **Pre-warm:** a `max_tokens:0` request writes the cache and returns `content:[]`. Put the
   `cache_control` on the last **shared** block (system / tools), **not** on a placeholder user msg.
 - **Mid-conversation operator instructions:** append `{role:"system", ...}` to `messages[]` (no beta
-  header; Opus 4.8+, Sonnet 5.5, Haiku 5.5, Fable — not Sonnet 5, which returns a 400) instead of
+  header; Opus 4.8+, Sonnet 5.5+, Haiku 5.5, Fable — not Sonnet 5, which returns a 400) instead of
   editing the top-level `system` — editing top-level `system` busts the entire cached prefix.
 
 ## Migration checklist: [BLOCKS] vs [TUNE]
@@ -151,7 +151,7 @@ Per the live Anthropic prompt-caching doc:
 - [TUNE] Prefix below the model minimum (1,024 for Opus 4.8 / Sonnet 4.6; 4,096 for Haiku 4.5 and Opus 4.6) → won't cache.
 - [TUNE] Volatile content (timestamps/uuids) ahead of the last breakpoint → move it after.
 - [TUNE] `thinking.display` left `"omitted"` where a UI should show progress → `"summarized"`.
-- [TUNE] Editing top-level `system` mid-conversation → append `{role:"system"}` to `messages[]` instead (no beta header; Opus 4.8+, Sonnet 5.5, Haiku 5.5, Fable — not Sonnet 5, which returns a 400).
+- [TUNE] Editing top-level `system` mid-conversation → append `{role:"system"}` to `messages[]` instead (no beta header; Opus 4.8+, Sonnet 5.5+, Haiku 5.5, Fable — not Sonnet 5, which returns a 400).
 
 ## Anti-patterns
 

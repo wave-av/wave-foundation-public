@@ -30,8 +30,8 @@ tools, and features in one batch.
 [`../model-routing/`](../model-routing/) and the **[model-matrix.md](./model-matrix.md)** still
 applies *inside* each batched request — the batch envelope does not relax them:
 
-- Default model is the exact string **`claude-opus-4-8`** (never date-suffix an alias). `sonnet-4-6`
-  balanced, `haiku-4-5` fast.
+- Default model is the exact string **`claude-opus-5-6`** (never date-suffix an alias). `sonnet-5-6`
+  balanced, `haiku-5-5` fast.
 - **Opus 4.8/4.7**: thinking is adaptive-only (`thinking.budget_tokens` → **400**);
   `temperature`/`top_p`/`top_k` → **400**. Reasoning depth goes in
   `output_config.effort` (`low|medium|high|max`, +`xhigh`); default `high` (`medium` on Opus 5.5 / 5.6, Sonnet 5.6 and

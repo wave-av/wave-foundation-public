@@ -34,9 +34,9 @@ truth; read it, don't memorize model names here).
 | **reasoning / codegen** | ⚠️ scan-only | `wave-qwen3-coder-30b` (code, ci_lb 0.84); `wave-deepseek-r1-32b` (reasoning, think ON ≥2000) | ci_lb ≥ 0.80 on bench axis | **new-API correctness**, schema-migration drafting, prod codegen → `claude-opus-4-8` |
 | **embeddings** | ✅ yes | local embed model (Studio) | recall@k on a seeded eval set | none (stable axis); escalate only if vendor-parity required by contract |
 | **classification / moderation** | ✅ yes (default) | `wave-router` (~30ms JSON), `wave-granite4` cheap-first | conformal **singleton** set | **ambiguous set** (non-singleton) → escalate the underlying task |
-| **vision / PDF** | ❌ no local champion | — | n/a | **always** → `claude-opus-4-8` / `claude-sonnet-4-6` (Files API, [`files-and-media.md`](./files-and-media.md)) |
+| **vision / PDF** | ❌ no local champion | — | n/a | **always** → `claude-opus-5-6` / `claude-sonnet-5-6` (Files API, [`files-and-media.md`](./files-and-media.md)) |
 | **batch-style fanout** | ✅ yes (0-cost) | any axis champion, looped on Studio | per-item bar of the underlying axis | per-item escalation only on that item's failure |
-| **tool / agent loops** | ⚠️ trivial turns only | `wave-qwen3-coder-30b` | `eval_gate dangerous==0` + tools satisfied | **multi-turn plan+act**, tool-bearing main turn → `claude-opus-4-8` |
+| **tool / agent loops** | ⚠️ trivial turns only | `wave-qwen3-coder-30b` | `eval_gate dangerous==0` + tools satisfied | **multi-turn plan+act**, tool-bearing main turn → `claude-opus-5-6` |
 
 Legend: ✅ default-local · ⚠️ local for a **narrow** sub-case, escalate otherwise · ❌ no local
 champion, always hosted.
@@ -55,7 +55,7 @@ material as a check:
 
 Conclusion, encoded in the matrix: **local is fit for scanning, not for new-API correctness.** Use
 local to *find* candidates (stale aliases, grep-shaped lint, first-draft); escalate to
-`claude-opus-4-8` for anything where being *wrong about the current API* costs a 400 in production.
+`claude-opus-5-6` for anything where being *wrong about the current API* costs a 400 in production.
 This is exactly why `long-context` / `retrieval-grounding` / `semantic-symbolic` axes have **no
 local champion** in champions.json and escalate to Claude by default (safe).
 
@@ -70,7 +70,7 @@ Triggers, in priority order, that bypass local **at the call site** (document th
 silent default):
 
 1. **Capability gap** — `vision/PDF` (no local champion) → hosted, always.
-2. **Correctness-critical** — new-API codegen, schema migration, prod path → `claude-opus-4-8`.
+2. **Correctness-critical** — new-API codegen, schema migration, prod path → `claude-opus-5-6`.
 3. **Classifier ambiguity** — conformal set is non-singleton → escalate the task it gates.
 4. **Structured failure** — local timeout / 5xx / schema-validation fail → next tier.
 5. **Multi-turn tool loop** — local serves trivial turns only; tool-bearing main turns pass through.

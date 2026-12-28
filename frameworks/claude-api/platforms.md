@@ -6,8 +6,9 @@ inference stack**, the **model-ID format**, and **feature parity**. WAVE never c
 directly from code — they sit behind the [model-routing Leveragizer](../model-routing/README.md)
 (tier 4 `direct`). This file is the source of truth for *which* surface a routing profile pins to.
 
-Default model is **`claude-opus-4-8`** everywhere (exact string, never date-suffix an alias);
-`claude-sonnet-4-6` balanced, `claude-haiku-4-5` fast. Only the *prefix* changes per platform.
+Default model is **`claude-opus-5-6`** (exact string, never date-suffix an alias); `claude-sonnet-5-6`
+balanced, `claude-haiku-5-5` fast. Only the *prefix* changes per platform. The tables below show the ID
+format with `claude-opus-4-8` as the example: check a platform's own model list before you pin a model.
 
 ## The four surfaces at a glance
 

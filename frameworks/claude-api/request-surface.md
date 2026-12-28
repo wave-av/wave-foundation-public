@@ -184,10 +184,21 @@ prefix invalidates **everything after it**.
 - **Pre-warm:** a `max_tokens: 0` request writes the cache and returns `content: []`. Put the
   `cache_control` on the last **shared** block (`system`/`tools`), not on the placeholder user message.
 - **Mid-conversation operator instructions:** append `{"role":"system",...}` to `messages[]`
-  (no beta header; Opus 4.8+, Sonnet 5.5, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400)
+  (no beta header; Opus 4.8+, Sonnet 5.5+, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400)
   instead of editing the top-level `system` — this preserves the cached prefix.
 
-### Pricing (`claude-opus-4-8`, per MTok)
+### Pricing (per MTok)
+
+Current models, from Anthropic's pricing page, read 2026-12-28:
+
+| Model | Input | Output | Cache read |
+|-------|-------|--------|------------|
+| `claude-opus-5-6` | $4 | $20 | $0.20 |
+| `claude-sonnet-5-6` | $2 | $10 | $0.10 |
+| `claude-haiku-5-5`, prompts up to 100K tokens | $0.10 | $0.50 | $0.01 |
+| `claude-haiku-5-5`, longer prompts | $0.50 | $2.50 | $0.05 |
+
+`claude-opus-4-8`:
 
 | Item | Rate |
 |------|------|

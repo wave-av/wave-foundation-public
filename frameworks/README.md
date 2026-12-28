@@ -59,7 +59,7 @@ The error-correction sibling to `agent-lease/`'s collision-avoidance.
 
 ## Claude API standard
 
-`claude-api/` — how every WAVE surface uses the Claude API correctly. Default model `claude-opus-4-8`.
+`claude-api/` — how every WAVE surface uses the Claude API correctly. Default model `claude-opus-5-6`.
 Per-model constraints + the fix for each (`model-matrix.md`), prompt caching, thinking/effort, batch
 (50%, **not ZDR**), the full tool-use family, files/media, context management, **per-user WIF tokens +
 usage attribution** (`identity-and-usage.md`), the Admin API, cloud-platform deltas, and **local-vs-hosted**

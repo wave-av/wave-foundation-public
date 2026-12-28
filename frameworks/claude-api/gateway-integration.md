@@ -40,7 +40,7 @@ call site  →  local_offload shim (:8088)  →  [local 30B | AI Gateway | OpenR
 
 The model **alias** and the **tier** come from routing config — never hardcoded at the call site (see
 [`model-routing` anti-patterns](../model-routing/README.md#anti-patterns)). This doc assumes routing has
-already chosen `claude-opus-4-8` (or sibling) and a frontier egress; it governs the bytes that go out.
+already chosen `claude-opus-5-6` (or sibling) and a frontier egress; it governs the bytes that go out.
 
 ## Chassis request-rewrite contract (frontier path only)
 
@@ -78,12 +78,12 @@ this doc specifies. Until then, treat the table above as the contract every Opus
 ### What the rewrite looks like
 
 ```text
-# call site emits a generation-neutral body (routing already chose claude-opus-4-8):
+# call site emits a generation-neutral body (routing already chose claude-opus-5-6):
 { model: <from routing>, messages: [...], temperature: 0.7,
   thinking: {type:"enabled", budget_tokens: 8000}, max_tokens: 32000 }
 
 # chassis, on the Opus frontier path, rewrites to:
-{ model: "claude-opus-4-8", messages: [...],            # temperature/top_p/top_k DROPPED
+{ model: "claude-opus-5-6", messages: [...],            # temperature/top_p/top_k DROPPED
   thinking: {type:"adaptive"},                          # budget_tokens DROPPED
   output_config: {effort: "high", format: <if prefill>}, # effort from profile; prefill→format
   max_tokens: 32000 }                                   # > 16000 → caller streams + finalMessage()
@@ -99,7 +99,7 @@ The neutral body is portable across tiers (local 30B / Sonnet / Haiku); the Opus
   cache (`content:[]`) so the first real user request reads it. Put `cache_control` on the last shared
   block (system/tools), not on the placeholder user message.
 - **Operator instructions mid-conversation**: append a `{role:"system", ...}` entry to `messages[]`
-  (no beta header; Opus 4.8+, Sonnet 5.5, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400).
+  (no beta header; Opus 4.8+, Sonnet 5.5+, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400).
   **Never** edit top-level `system` — that mutates the
   cached prefix and invalidates everything after it.
 

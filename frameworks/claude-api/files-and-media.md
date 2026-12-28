@@ -1,6 +1,6 @@
 # Files & Media
 
-How to feed Claude **files, images, PDFs, citations, and search-results**, and where embeddings fit. Default model is `claude-opus-4-8`. All Claude traffic routes through the [model-routing Leveragizer](../model-routing/README.md) — never hardcode a model, never call Anthropic direct without going through the gateway tier first.
+How to feed Claude **files, images, PDFs, citations, and search-results**, and where embeddings fit. Default model is `claude-opus-5-6`. All Claude traffic routes through the [model-routing Leveragizer](../model-routing/README.md) — never hardcode a model, never call Anthropic direct without going through the gateway tier first.
 
 This is the substrate for the **media spokes** (clips/transcribe): upload-once, reference-many, cache the document, cite the source.
 

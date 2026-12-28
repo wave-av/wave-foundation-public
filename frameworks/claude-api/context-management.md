@@ -17,9 +17,9 @@ strings below are the live aliases, not call-site constants.
 |-----------|-------------|--------------|----------------|
 | **Compaction** | `compact-2026-01-12` | Server summarizes old turns into a `compaction` block near the window limit | **Default** for long chats + multi-turn agentic tasks. Recommended primary strategy. |
 | **Context editing** | `context-management-2025-06-27` | Prunes stale tool results / thinking blocks before the prompt reaches Claude | Fine-grained control: heavy tool-use, or thinking-block cache tuning |
-| **Context windows** | — | 1M (opus/sonnet) vs 200k (haiku); overflow stop reason | Sizing budgets, picking a model, handling overflow |
+| **Context windows** | — | 1M (200k on haiku-4-5); overflow stop reason | Sizing budgets, picking a model, handling overflow |
 | **Token counting** | — | `count_tokens` estimate before send (free, rate-limited) | Cost/rate planning + routing decisions |
-| **Mid-conversation system** | — (opus-4-8 only) | Append `role:system` to `messages[]` without busting cache | Inject authoritative instruction mid-session |
+| **Mid-conversation system** | — (Opus 4.8+, Sonnet 5.5+, Haiku 5.5, Fable) | Append `role:system` to `messages[]` without busting cache | Inject authoritative instruction mid-session |
 
 Models with a 1M window + compaction support: `claude-opus-5-6` (default), `claude-sonnet-5-6`,
 `claude-haiku-5-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-opus-4-6`, `claude-sonnet-4-6`. `claude-haiku-4-5` = 200k window, no compaction.

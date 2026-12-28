@@ -125,7 +125,7 @@ Every spoke that calls Claude SHOULD cache its stable prefix. Mechanics:
 - **Pre-warm** with a `max_tokens:0` request — it writes the cache and returns `content:[]`. Put the
   `cache_control` on the last **shared** block (system/tools), not on a throwaway user message.
 - **Mid-conversation operator instructions**: append a `{role:"system", …}` entry to `messages[]`
-  (no beta header; Opus 4.8+, Sonnet 5.5, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400)
+  (no beta header; Opus 4.8+, Sonnet 5.5+, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400)
   instead of editing the top-level `system` — editing the top-level prefix invalidates the whole cache.
 
 ## Anti-patterns

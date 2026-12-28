@@ -45,8 +45,8 @@ const client = new TenantAnthropicClient(
 );
 
 const reply = await client.messages({
-  model: "claude-sonnet-5-5",
-  max_tokens: 1024,
+  model: "claude-sonnet-5-6",
+  max_tokens: 16000, // thinking counts toward this
   messages: [{ role: "user", content: "Summarize this transcript" }],
 });
 ```

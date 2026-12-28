@@ -2,7 +2,7 @@
 
 The full tool-use family for the Claude API. Tool access is the highest-leverage agent primitive (outsized gains on SWE-bench / LAB-Bench). The model never executes anything — it emits a structured `tool_use` request; your code (client tools) or Anthropic's servers (server tools) run it and the result flows back.
 
-> **WAVE rule:** Tool-heavy chains route through the [model-routing Leveragizer](../model-routing/README.md). Never hardcode `claude-opus-4-8` in a call site; never bypass the gateway to hit Anthropic direct. Side-effecting tools (anything that writes, sends, pays, or deletes) MUST pass a security gate before execution.
+> **WAVE rule:** Tool-heavy chains route through the [model-routing Leveragizer](../model-routing/README.md). Never hardcode `claude-opus-5-6` in a call site; never bypass the gateway to hit Anthropic direct. Side-effecting tools (anything that writes, sends, pays, or deletes) MUST pass a security gate before execution.
 
 ## Where tools run (the only axis that matters)
 
@@ -21,7 +21,7 @@ A tool definition: `name` (`^[a-zA-Z0-9_-]{1,64}$`), `description` (extremely de
 
 ```python
 client.messages.create(
-    model=route("Expert"),  # never literal "claude-opus-4-8" in app code
+    model=route("Expert"),  # never literal "claude-opus-5-6" in app code
     max_tokens=1024,
     tools=[{
         "name": "github_list_prs",          # namespace by service

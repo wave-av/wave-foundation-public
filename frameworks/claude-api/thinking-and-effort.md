@@ -79,11 +79,11 @@ from anthropic import Anthropic
 client = Anthropic(base_url="http://localhost:8088")  # tier-4 frontier shim; see ../model-routing
 
 resp = client.messages.create(
-    model=route.model,                        # e.g. "claude-opus-4-8" — from config, never literal
+    model=route.model,                        # e.g. "claude-opus-5-6" — from config, never literal
     max_tokens=4096,
     thinking={"type": "adaptive"},            # adaptive ONLY on Opus 4.8/4.7
     output_config={
-        "effort": "high",                     # default on Opus 4.8 (medium on Opus 5.5 / Haiku 5.5)
+        "effort": "high",                     # set it: the 5.6 models and Haiku 5.5 default to medium
         "format": {"type": "json_schema", "schema": SCHEMA},  # replaces assistant-prefill
     },
     # NO temperature/top_p/top_k — sending any => HTTP 400 on Opus 4.8/4.7
