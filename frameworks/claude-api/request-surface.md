@@ -16,17 +16,27 @@ one in code.
 
 | Alias | Role | Context | Max output | Notes |
 |-------|------|---------|-----------|-------|
-| `claude-opus-4-8` | Default frontier / reasoning | 1M | 128K | most-capable; `max`+`xhigh` effort |
-| `claude-sonnet-4-6` | Balanced | 1M | 64K | `temperature` still accepted |
-| `claude-haiku-4-5` | Fast / cheap | 200K | — | |
+| `claude-opus-5-6` | Default frontier / reasoning | 1M | 128K | thinking always on; needs 30-day data retention; most capable is `claude-fable-5-2` |
+| `claude-sonnet-5-6` | Balanced | 1M | 128K | thinking always on |
+| `claude-haiku-5-5` | Fast / cheap | 1M | 128K | thinks by default; higher price above 100K prompt tokens |
+| `claude-opus-4-8` | Older, still served | 1M | 128K | `max`+`xhigh` effort |
+| `claude-sonnet-4-6` | Older, still served | 1M | 128K | `temperature` accepted on `2023-06-01` (thinking off) |
+| `claude-haiku-4-5` | Older, still served | 200K | 64K | |
+
+**Opus 5.6 and Sonnet 5.6 are stricter than 4.8** (from Anthropic's migration guide, read 2026-12-24):
+thinking can't be turned off (`disabled` and `between_tools` return a 400), forced `tool_choice`
+(`any` / `tool`) returns a 400, `effort` defaults to `medium` so set it, and thinking counts toward
+`max_tokens`, so a cap sized for a short answer can end before any text. Read content by block `type`,
+and handle `stop_reason` `refusal` and `schema_enforcement_failed`. Haiku 5.5 rejects sampling params,
+`budget_tokens` and prefill too, which Haiku 4.5 accepted.
 
 **Migrate stale IDs:**
 
-| Retired | → Replace with |
+| Older ID | → Replace with |
 |---------|----------------|
-| `claude-opus-4-7` / `4-6` / `4-5` / `4-1` / `4-0` | `claude-opus-4-8` |
-| `claude-sonnet-4-5` / `4-0` / `3-x` | `claude-sonnet-4-6` |
-| `claude-haiku-3-x` | `claude-haiku-4-5` |
+| `claude-opus-5-5` and older | `claude-opus-5-6` (keep 5.5 under zero data retention) |
+| `claude-sonnet-5-5` and older | `claude-sonnet-5-6` |
+| `claude-haiku-4-5` and older | `claude-haiku-5-5` |
 
 ## Thinking & effort (Opus 4.8 / 4.7)
 
@@ -34,11 +44,13 @@ one in code.
   returns **HTTP 400** — `budget_tokens` is **fully removed** on Opus 4.8/4.7.
 - **Sampling params removed:** `temperature` / `top_p` / `top_k` are **removed** on Opus 4.8/4.7.
   Sending *any* of them returns **HTTP 400**. Steer via prompting + effort instead.
-- **Effort** lives in `output_config.effort = low|medium|high|max` (`xhigh` on 4.7/4.8). Default `high`.
-  `max` and `xhigh` are **Opus-tier only**.
+- **Effort** lives in `output_config.effort = low|medium|high|max` (+ `xhigh`). Default `high` (`medium`
+  on Opus 5.5 / 5.6, Sonnet 5.6 and Haiku 5.5). `xhigh` exists on Opus 4.7+, Sonnet 5+, Haiku 5.5 and Fable (not
+  Opus/Sonnet 4.6); `max` exists on Opus/Sonnet 4.6 and later.
 - `thinking.display` defaults to `"omitted"` (reasoning text empty). Set `"summarized"` to surface progress.
 - **Sonnet 4.6:** adaptive thinking + effort supported (default `high`); `budget_tokens` deprecated;
-  `temperature` still accepted (but Opus 4.8/4.7 rejects it).
+  `temperature` still accepted on `2023-06-01` with thinking off (but Opus 4.8/4.7 rejects it; on
+  `2026-10-21` every model returns a 400).
 
 ## Request surface rules
 
@@ -54,7 +66,7 @@ one in code.
 
 | Workload | `max_tokens` | Stream? |
 |----------|-------------|---------|
-| Classification / routing / short JSON | 1024 | no |
+| Classification / routing / short JSON | 2048, at `low` effort (thinking counts) | no |
 | Normal chat / tool turn | 4096 | no |
 | Long synthesis / report / refactor | 16000 | **yes** |
 | Opus full-length reasoning | up to 128K | **yes** |
@@ -162,7 +174,7 @@ prefix invalidates **everything after it**.
   last breakpoint** — never inside the cached prefix.
 - `cache_control: {"type":"ephemeral"}` → 5m TTL; `{"type":"ephemeral","ttl":"1h"}` → 1h. A top-level
   `cache_control` on the request auto-caches the last cacheable block. **Max 4 breakpoints.**
-- **Minimum cacheable prefix:** `claude-opus-4-8` = **1,024 tokens**, `claude-sonnet-4-6` = 1,024,
+- **Minimum cacheable prefix:** Opus 5.6, Sonnet 5.6 and Haiku 5.5 = **512** tokens, `claude-opus-4-8` = **1,024 tokens**, `claude-sonnet-4-6` = 1,024,
   `claude-haiku-4-5` = 4,096. Below the minimum it **silently won't cache**
   (`cache_creation_input_tokens` stays 0). *(Nuance: an older cached skill table listed 4,096 for 4.8;
   the live Anthropic doc value of **1,024** is authoritative — use 1,024.)*
@@ -172,10 +184,21 @@ prefix invalidates **everything after it**.
 - **Pre-warm:** a `max_tokens: 0` request writes the cache and returns `content: []`. Put the
   `cache_control` on the last **shared** block (`system`/`tools`), not on the placeholder user message.
 - **Mid-conversation operator instructions:** append `{"role":"system",...}` to `messages[]`
-  (beta `mid-conversation-system-2026-04-07`) instead of editing the top-level `system` — this preserves
-  the cached prefix.
+  (no beta header; Opus 4.8+, Sonnet 5.5+, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400)
+  instead of editing the top-level `system` — this preserves the cached prefix.
 
-### Pricing (`claude-opus-4-8`, per MTok)
+### Pricing (per MTok)
+
+Current models, from Anthropic's pricing page, read 2026-12-28:
+
+| Model | Input | Output | Cache read |
+|-------|-------|--------|------------|
+| `claude-opus-5-6` | $4 | $20 | $0.20 |
+| `claude-sonnet-5-6` | $2 | $10 | $0.10 |
+| `claude-haiku-5-5`, prompts up to 100K tokens | $0.10 | $0.50 | $0.01 |
+| `claude-haiku-5-5`, longer prompts | $0.50 | $2.50 | $0.05 |
+
+`claude-opus-4-8`:
 
 | Item | Rate |
 |------|------|

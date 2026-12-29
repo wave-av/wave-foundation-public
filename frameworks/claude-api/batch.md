@@ -30,12 +30,13 @@ tools, and features in one batch.
 [`../model-routing/`](../model-routing/) and the **[model-matrix.md](./model-matrix.md)** still
 applies *inside* each batched request — the batch envelope does not relax them:
 
-- Default model is the exact string **`claude-opus-4-8`** (never date-suffix an alias). `sonnet-4-6`
-  balanced, `haiku-4-5` fast.
+- Default model is the exact string **`claude-opus-5-6`** (never date-suffix an alias). `sonnet-5-6`
+  balanced, `haiku-5-5` fast.
 - **Opus 4.8/4.7**: thinking is adaptive-only (`thinking.budget_tokens` → **400**);
   `temperature`/`top_p`/`top_k` → **400**. Reasoning depth goes in
-  `output_config.effort` (`low|medium|high|max`, +`xhigh`); default `high`; `xhigh`/`max` are
-  Opus-only; **`effort` ERRORS on `haiku-4-5`**. `thinking.display` is `omitted|summarized`.
+  `output_config.effort` (`low|medium|high|max`, +`xhigh`); default `high` (`medium` on Opus 5.5 / 5.6, Sonnet 5.6 and
+  Haiku 5.5); `xhigh` on Opus 4.7+, Sonnet 5+, Haiku 5.5 and Fable, `max` on Opus/Sonnet 4.6 and later;
+  **`effort` ERRORS on `haiku-4-5`**. `thinking.display` is `omitted|summarized`.
 - Last-assistant **prefill** → **400** on opus-4.8/4.7/4.6 + sonnet-4.6; use `output_config.format`
   (`output_format` is deprecated).
 - Structured-output and tool-use shapes are unchanged from synchronous.
@@ -130,14 +131,14 @@ inside a batch**. So warm the prefix *synchronously first*, then fan out:
    breakpoint (2× write cost, but paid once). Confirm via `usage.cache_creation_input_tokens > 0`.
 2. **Fan out** the batch immediately, with the **identical `cache_control` block** on every request
    so each shares the now-warm prefix.
-3. Each batched request pays **0.1× read** on the shared prefix **and** the **50% batch discount** on
+3. Each batched request pays **0.1× read** (0.05× on Opus and Sonnet 5.5 / 5.6, 0.025× on Fable 5.1 / 5.2) on the shared prefix **and** the **50% batch discount** on
    everything — the large stable context (system + tools + pinned docs) is written once and read N
-   times at a tenth of input price, at half rate.
+   times at a tenth of input price or less, at half rate.
 
 Why 1h not 5m: the batch may not drain within the 5-minute window. The 1h TTL keeps the prefix warm
 across the whole fan-out. To push hit-rate up: identical breakpoints across all requests, keep the
 submission dense, and share as much prefix as possible. Verify with `usage.cache_read_input_tokens`
-on the per-request results. Min cacheable prefix: `opus-4-8` = **1024** tokens (live-doc
+on the per-request results. Min cacheable prefix: Opus 5.6, Sonnet 5.6 and Haiku 5.5 = **512**, `opus-4-8` = **1024** tokens (live-doc
 authoritative; an older cached table said 4096 — use 1024), `sonnet-4-6` = 1024, `haiku-4-5` = 4096.
 
 ## WAVE batch-shaped workloads

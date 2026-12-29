@@ -55,6 +55,7 @@ A prefix **shorter than the model minimum silently will not cache** — no error
 
 | Model | Min cacheable prefix |
 |-------|----------------------|
+| `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` | **512 tokens** |
 | `claude-opus-4-8` | **1,024 tokens** |
 | `claude-sonnet-4-6` | 1,024 tokens |
 | `claude-haiku-4-5` | 4,096 tokens |
@@ -72,6 +73,8 @@ Base: **$5 / MTok input · $25 / MTok output**. Cache modifiers apply to the cac
 | Cache **write**, 5m TTL | 1.25× | $6.25 |
 | Cache **write**, 1h TTL | 2× | $10.00 |
 | Cache **read** (hit) | 0.1× | $0.50 |
+
+On newer models a read costs less: 0.05× on Opus and Sonnet 5.5 / 5.6, 0.025× on Fable 5.1 / 5.2.
 
 A hit is **10× cheaper** than re-sending the prefix. The 5m write pays for itself after ~1 reuse; the
 1h write after ~2. Below the minimum prefix you pay full input price and cache nothing.
@@ -129,7 +132,8 @@ message into `messages[]`:
 { "role": "system", "content": "Operator: switch to terse mode." }
 ```
 
-Requires the `mid-conversation-system-2026-04-07` beta header. Because it lands at the end of `messages`
+No beta header; supported on Opus 4.8+, Sonnet 5.5+, Haiku 5.5 and Fable — not Sonnet 5, which returns a
+400. Because it lands at the end of `messages`
 (after the last breakpoint), the cached `tools` + top-level `system` prefix stays intact and keeps hitting.
 
 ## WAVE note — caching on the gateway/chassis frontier

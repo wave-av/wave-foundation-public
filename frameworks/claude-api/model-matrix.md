@@ -4,21 +4,40 @@
 > constraint. This is the heart of *"every model has different requirements"*: a knob that is a no-op
 > on one model is a **hard HTTP 400** on another. Route by capability, never by habit.
 >
-> **Default model: `claude-opus-4-8`** (frontier reasoning). `claude-sonnet-4-6` = balanced;
-> `claude-haiku-4-5` = fast/cheap. Always pass the exact alias string — **never date-suffix an alias**
+> **Default model: `claude-opus-5-6`** (frontier reasoning). `claude-sonnet-5-6` = balanced;
+> `claude-haiku-5-5` = fast/cheap. Always pass the exact alias string — **never date-suffix an alias**
 > and **never hardcode a model in code** (route via the [model-routing](../model-routing/README.md)
 > Leveragizer: `local → gateway → openrouter → direct → human`).
 
-## The matrix
+## Current models
 
-| Capability / Constraint | `claude-opus-4-8` (default) | `claude-opus-4-7` | `claude-sonnet-4-6` | `claude-haiku-4-5` |
+From Anthropic's migration guide, read 2026-12-24. Moving code here from an older model:
+[migration.md](./migration.md).
+
+| Capability / Constraint | `claude-opus-5-6` (default) | `claude-sonnet-5-6` | `claude-haiku-5-5` |
+|---|---|---|---|
+| **Role** | frontier / reasoning | balanced | fast / cheap |
+| **Context window / max output** | 1M / 128K | 1M / 128K | 1M / 128K |
+| **Thinking mode** | adaptive, **always on** | adaptive, **always on** | adaptive, on by default |
+| **`thinking:{type:"disabled"}`** | ❌ **400** | ❌ **400** | accepted at effort `high` or below |
+| **`thinking.budget_tokens`** | ❌ **400** | ❌ **400** | ❌ **400** |
+| **`temperature`/`top_p`/`top_k`** | ❌ **400** | ❌ **400** (non-default values) | ❌ **400** (non-default values) |
+| **`output_config.effort`** | low/med/high/xhigh/max, default **`medium`** | same | same |
+| **Forced `tool_choice`** | ❌ **400** | ❌ **400** | accepted |
+| **Last-assistant prefill** | ❌ **400** | ❌ **400** | ❌ **400** |
+| **`thinking.display` default** | `omitted` | `omitted` | `omitted` |
+| **Data retention** | needs 30 days (or approved zero retention) | not required | no requirement listed |
+
+## The older 4.x models (still served)
+
+| Capability / Constraint | `claude-opus-4-8` | `claude-opus-4-7` | `claude-sonnet-4-6` | `claude-haiku-4-5` |
 |---|---|---|---|---|
 | **Role** | frontier / reasoning | prev frontier | balanced | fast / cheap |
 | **Context window** | 1M | 1M | 1M | 200K |
-| **Max output** | 128K | 128K | 64K | see model-comparison |
-| **Thinking mode** | **adaptive only** | **adaptive only** | adaptive (+ deprecated manual) | adaptive |
+| **Max output** | 128K | 128K | 128K | see model-comparison |
+| **Thinking mode** | **adaptive only** | **adaptive only** | adaptive (+ deprecated manual) | manual (`budget_tokens`) only |
 | **`thinking.budget_tokens`** | ❌ **400** | ❌ **400** | accepted but **deprecated** | accepted |
-| **`temperature`/`top_p`/`top_k`** | ❌ **400** | ❌ **400** | accepted | accepted |
+| **`temperature`/`top_p`/`top_k`** | ❌ **400** | ❌ **400** | accepted on `2023-06-01` (thinking off) | accepted on `2023-06-01` (thinking off) |
 | **`output_config.effort`** | low/med/high/**xhigh**/**max** | low/med/high/**xhigh**/**max** | low/med/high/**max** | ❌ **not supported** |
 | **Effort default** | `high` | `high` | `high` | n/a |
 | **`thinking.display` default** | `omitted` | `omitted` | `summarized` | `summarized` |
@@ -32,7 +51,7 @@
 Models **before** the 4.6/4.7/4.8 line (Opus 4.6/4.5, Sonnet 4.5/4, all Haiku ≤4.5) do **not**
 support adaptive thinking — they require **manual** `thinking:{type:"enabled", budget_tokens:N}` and
 **reject** `thinking:{type:"adaptive"}`. Opus 4.6 / Sonnet 4.6 accept *both* (manual is deprecated).
-`effort` is supported on Opus 4.5/4.6 + Sonnet 4.6 but **not** on any Haiku. Treat anything older as a
+`effort` is supported on Opus 4.5/4.6 + Sonnet 4.6 but **not** on Haiku 4.5 or older. Treat anything older as a
 distinct routing class — see [model-selection.md](./model-selection.md) for the retired-model map.
 
 ---
@@ -82,21 +101,24 @@ client.messages.create(
 
 ### Effort (`output_config.effort`)
 
-`low | medium | high | xhigh | max`. Default `high` (omitting == `high`). **`xhigh` and `max` are
-Opus-only** (Opus 4.8/4.7). **`effort` is not supported on `claude-haiku-4-5`** — Haiku is absent from
-the effort supported-models list; sending `effort` to Haiku is a request-shape error.
+`low | medium | high | xhigh | max`. Default `high` (omitting == `high`), except `medium` on Opus 5.5 / 5.6, Sonnet 5.6 and
+Haiku 5.5. **`xhigh` exists on Opus 4.7+, Sonnet 5+, Haiku 5.5 and Fable (not Opus/Sonnet 4.6); `max` exists on Opus/Sonnet 4.6 and later.** **`effort` is not supported on `claude-haiku-4-5`** — Haiku 4.5
+is absent from the effort supported-models list; sending `effort` to it is a request-shape error.
 
-- ❌ `output_config={"effort":"xhigh"}` on Sonnet 4.6 (max is fine, xhigh is Opus-only).
+- ❌ `output_config={"effort":"xhigh"}` on Sonnet 4.6 (max is fine; `xhigh` needs Opus 4.7+, Sonnet 5+,
+  Haiku 5.5 or Fable).
 - ❌ Any `effort` on Haiku 4.5 → **drop it** and route the cheap path without the knob.
 - ✅ Opus coding/agentic: start at **`xhigh`** with a large `max_tokens` (≥64K). Sonnet default
   workflow: **`medium`**. Latency-critical Sonnet: **`low`**.
 
 ```python
+NO_XHIGH = ("claude-opus-4-6", "claude-sonnet-4-6")  # Opus/Sonnet 4.6 have max but not xhigh
+
 def effort_for(model: str, want: str) -> dict:
-    if model.startswith("claude-haiku"):
-        return {}                            # Haiku: effort unsupported — omit
-    if want in ("xhigh",) and not model.startswith("claude-opus"):
-        want = "max" if want == "xhigh" else want   # xhigh is Opus-only
+    if model.startswith("claude-haiku-4-5"):
+        return {}                            # Haiku 4.5: effort unsupported — omit
+    if want == "xhigh" and model.startswith(NO_XHIGH):
+        want = "max"                         # nearest supported level on 4.6
     return {"effort": want}
 ```
 
@@ -132,6 +154,7 @@ add `"ttl":"1h"` for the 1-hour cache.
 
 | Model | Min prefix |
 |---|---|
+| `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` | **512** |
 | `claude-fable-5` | **512** (1,024 on Bedrock) |
 | `claude-opus-4-8` | **1,024** |
 | `claude-opus-4-7` | **2,048** |
@@ -139,21 +162,22 @@ add `"ttl":"1h"` for the 1-hour cache.
 | `claude-sonnet-4-6` | 1,024 |
 | `claude-haiku-4-5` | 4,096 |
 
-> **Nuance — four tiers, not two.** The live caching doc splits min-prefix four ways: **Fable 5 = 512**
-> (1,024 on Bedrock), **opus-4-8 + Sonnet 4.6 = 1,024**, **opus-4-7 = 2,048**, **opus-4.6/4.5 + Haiku 4.5
+> **Nuance — four tiers, not two.** The live caching doc splits min-prefix four ways: **the current
+> models and Fable 5 = 512** (Fable 5: 1,024 on Bedrock), **opus-4-8 + Sonnet 4.6 = 1,024**, **opus-4-7 = 2,048**, **opus-4.6/4.5 + Haiku 4.5
 > = 4,096**. Older cached capability tables lumped all Opus at 4,096 — wrong for 4.8 (1,024) **and** 4.7
 > (2,048); the live doc is authoritative. Below the threshold the prompt is *silently uncached* (no error).
 
 - ✅ **Verify** a hit via `usage.cache_read_input_tokens > 0`; a write via
   `usage.cache_creation_input_tokens > 0`. If **both are 0**, the prefix was under the minimum.
-- ✅ If a prompt falls just short, **pad the cached prefix** up to the threshold — reads are 0.1x.
-- Pricing: read **0.1x** base, 5-min write **1.25x**, 1-hour write **2x**.
+- ✅ If a prompt falls just short, **pad the cached prefix** up to the threshold — reads are 0.1x or less.
+- Pricing: read **0.1x** base (0.05x on Opus and Sonnet 5.5 / 5.6, 0.025x on Fable 5.1 / 5.2), 5-min write **1.25x**, 1-hour write **2x**.
 - Adaptive↔enabled/disabled mode switches **break message cache breakpoints** (system + tools stay
   cached). Keep the thinking mode constant across a cached conversation.
 
 ```python
 # Pad short prefixes to the model minimum so caching actually engages
-MIN_PREFIX = {"claude-fable-5": 512, "claude-opus-4-8": 1024, "claude-opus-4-7": 2048,
+MIN_PREFIX = {"claude-opus-5-6": 512, "claude-sonnet-5-6": 512, "claude-haiku-5-5": 512,
+              "claude-fable-5": 512, "claude-opus-4-8": 1024, "claude-opus-4-7": 2048,
               "claude-sonnet-4-6": 1024, "claude-opus-4-6": 4096, "claude-haiku-4-5": 4096}
 assert resp.usage.cache_read_input_tokens or resp.usage.cache_creation_input_tokens, \
     "prefix under min cacheable size — not cached"
@@ -194,8 +218,9 @@ GA on Opus 4.8/4.7/4.6, Sonnet 4.6/4.5, Opus 4.5, Haiku 4.5 (Claude API). Use
 
 ## Anti-patterns
 
-- ❌ Sending `temperature`/`top_p`/`top_k` **or** `thinking.budget_tokens` to Opus 4.8/4.7 → **400**
-  (a no-op on Sonnet/Haiku, a hard error on Opus — the asymmetry is the whole point of this file).
+- ❌ Sending `temperature`/`top_p`/`top_k` **or** `thinking.budget_tokens` to Opus 4.7+, Sonnet 5+ or
+  Haiku 5.5 → **400** (still accepted on Sonnet 4.6 and Haiku 4.5 — the asymmetry is the whole point of
+  this file).
 - ❌ A trailing `assistant` prefill turn to force a prefix on the 4.6+ line → **400**. Use
   `output_config.format`.
 - ❌ `effort` on Haiku 4.5, or `xhigh` on Sonnet 4.6 → unsupported value.
@@ -211,17 +236,17 @@ GA on Opus 4.8/4.7/4.6, Sonnet 4.6/4.5, Opus 4.5, Haiku 4.5 (Claude API). Use
 |---|---|
 | `ANTHROPIC_API_KEY` | tier-4 direct fallback only (route via gateway first) |
 | `VERCEL_AI_GATEWAY_API_KEY` | tier-2 gateway — the default path for direct-Anthropic traffic |
-| `CLAUDE_DEFAULT_MODEL` | `claude-opus-4-8` — read by the router, never inlined |
+| `CLAUDE_DEFAULT_MODEL` | `claude-opus-5-6` — read by the router, never inlined |
 
 ## Curl reference
 
 ```bash
-# Opus 4.8 frontier call — adaptive thinking + xhigh effort, NO sampling/budget_tokens
+# Opus 5.6 frontier call — adaptive thinking + xhigh effort, NO sampling/budget_tokens
 curl https://api.anthropic.com/v1/messages \
   -H "x-api-key: $ANTHROPIC_API_KEY" -H "anthropic-version: 2023-06-01" \
   -H "content-type: application/json" \
   -d '{
-    "model": "claude-opus-4-8",
+    "model": "claude-opus-5-6",
     "max_tokens": 32000,
     "thinking": {"type": "adaptive", "display": "summarized"},
     "output_config": {"effort": "xhigh"},

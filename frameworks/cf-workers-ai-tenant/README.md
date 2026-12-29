@@ -13,7 +13,7 @@ const aiClient = new TenantAIClient(env.AI, tenant_id, async (meta) => {
     doubles: [meta.usage?.total_tokens ?? 0],
   });
 });
-const out = await aiClient.run("@cf/meta/llama-3-8b-instruct", { prompt: "hi" });
+const out = await aiClient.run("@cf/google/gemma-4-26b-a4b-it", { prompt: "hi" });
 ```
 
 ## Why a wrapper (not direct binding use)
@@ -39,7 +39,7 @@ export default {
         doubles: [meta.ms_latency, meta.usage?.total_tokens ?? 0],
       });
     });
-    const result = await ai.run("@cf/meta/llama-3-8b-instruct", { prompt: "hi" });
+    const result = await ai.run("@cf/google/gemma-4-26b-a4b-it", { prompt: "hi" });
     return Response.json(result);
   },
 };

@@ -104,7 +104,8 @@ Load-bearing nuances from the snapshot:
 - `cost_report` `bucket_width` is **`1d` only**; `usage_report` supports `1m`/`1h`/`1d` (limits:
   1d→7/max31, 1h→24/max168, 1m→60/max1440). `amount` is a decimal string in cents.
 - Cache attribution lands in `usage.cache_read_input_tokens` + `cache_creation.ephemeral_{5m,1h}_input_tokens`
-  per row — confirm cache hits here, and bill read at 0.1x, 5m-write 1.25x, 1h-write 2x.
+  per row — confirm cache hits here, and bill read at 0.1x
+  (0.05x on Opus and Sonnet 5.5 / 5.6, 0.025x on Fable 5.1 / 5.2), 5m-write 1.25x, 1h-write 2x.
 
 ```bash
 # $ per customer tenant, last 7 days
@@ -138,7 +139,7 @@ creation. A service account becomes active in a workspace only once added to its
 - ❌ Sharing one workspace/service account across tenants — collapses per-USER attribution.
 - ❌ Sending a per-user OAuth token in `x-api-key` (it goes in `Authorization: Bearer`).
 - ❌ Routing ZDR-tenant traffic through Batch to save 50% (Batch is not ZDR-eligible).
-- ❌ Date-suffixing a model alias — use the exact string `claude-opus-4-8`.
+- ❌ Date-suffixing a model alias — use the exact string `claude-opus-5-6`.
 
 ## Env vars
 
@@ -158,7 +159,7 @@ creation. A service account becomes active in a workspace only once added to its
 - All Anthropic traffic egresses through the model-routing **Leveragizer**
   (`local → gateway → openrouter → direct → human`); the gateway tier mints the per-user WIF token and
   is the attribution chokepoint. Never bypass it for direct Anthropic.
-- Never hardcode a model in code — route via config (default `claude-opus-4-8`).
+- Never hardcode a model in code — route via config (default `claude-opus-5-6`).
 - Static keys, where unavoidable (tier 3), are Doppler-injected and on the rotation schedule; treat any
   committed `sk-ant-*` as leaked → rotate immediately.
 - Build tasks: per-user WIF provisioning + attribution in the gateway service (#19); usage/cost → Leveragizer

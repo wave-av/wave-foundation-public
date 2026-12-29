@@ -1,6 +1,6 @@
 # Files & Media
 
-How to feed Claude **files, images, PDFs, citations, and search-results**, and where embeddings fit. Default model is `claude-opus-4-8`. All Claude traffic routes through the [model-routing Leveragizer](../model-routing/README.md) — never hardcode a model, never call Anthropic direct without going through the gateway tier first.
+How to feed Claude **files, images, PDFs, citations, and search-results**, and where embeddings fit. Default model is `claude-opus-5-6`. All Claude traffic routes through the [model-routing Leveragizer](../model-routing/README.md) — never hardcode a model, never call Anthropic direct without going through the gateway tier first.
 
 This is the substrate for the **media spokes** (clips/transcribe): upload-once, reference-many, cache the document, cite the source.
 
@@ -150,7 +150,7 @@ Two delivery modes: **(1) returned from your tool** (dynamic RAG) or **(2) top-l
 ## WAVE patterns — media spokes (clips / transcribe)
 
 - **Ingest → `file_id`.** On media upload to a spoke, push the artifact (transcript PDF, source image, thumbnail) to the Files API **once**; persist `file_id` alongside the asset row. Every downstream Claude call references `file_id` — no re-upload, smaller payloads, lower latency.
-- **Cache the document.** Long transcripts / source PDFs get `cache_control: ephemeral` on the document block. Min cacheable prefix `claude-opus-4-8` = **1024 tokens** (live doc; the older cached pricing table said 4096 — opus-4-8/sonnet-4-6 = 1024, haiku-4-5 = 4096). Verify hits via `usage.cache_read_input_tokens`. Cache reads 0.1x; 5m write 1.25x, 1h write 2x.
+- **Cache the document.** Long transcripts / source PDFs get `cache_control: ephemeral` on the document block. Min cacheable prefix: Opus 5.6, Sonnet 5.6 and Haiku 5.5 = **512** tokens, `claude-opus-4-8` = **1024 tokens** (live doc; the older cached pricing table said 4096 — opus-4-8/sonnet-4-6 = 1024, haiku-4-5 = 4096). Verify hits via `usage.cache_read_input_tokens`. Cache reads 0.1x (0.05x on Opus and Sonnet 5.5 / 5.6, 0.025x on Fable 5.1 / 5.2); 5m write 1.25x, 1h write 2x.
 - **Citations for transcribe.** Enable citations on the transcript document so summaries/answers carry verifiable `page`/`char` pointers back to the source — surface these as deep-links in the spoke UI.
 - **Search-results for clip RAG.** When a spoke retrieves candidate clips, return them as `search_result` blocks (one text block per clip segment for tight citation boundaries) so highlight rationales cite the exact segment.
 - **Hi-res cost control.** Clip thumbnails/screenshots on `claude-opus-4-8` get hi-res automatically (~3x tokens). Downsample to ≤1568 px in the spoke before upload unless the task needs 2576 px fidelity (OCR, dense charts).

@@ -1,8 +1,8 @@
 # Claude API Standard
 
 > How every WAVE spoke calls the Anthropic Claude API correctly — model selection, thinking/effort,
-> request surface, and prompt caching — for the **current** model generation (Opus 4.8 / Sonnet 4.6 /
-> Haiku 4.5). Consumed read-only via `consume.sh`; this is the floor every AI call site meets.
+> request surface, and prompt caching — for the **current** models (Opus 5.6 / Sonnet 5.6 / Haiku 5.5) and
+> the 4.x models still served. Consumed read-only via `consume.sh`; this is the floor every AI call site meets.
 
 This standard is **the API contract**, not the routing decision. *Which* tier a call lands on and
 *which* model populates it is owned by [`frameworks/model-routing`](../model-routing/README.md) (the
@@ -12,15 +12,26 @@ request to Anthropic is shaped* once routing has decided to make one.
 
 ## Default model
 
-**`claude-opus-4-8`** is the default frontier/reasoning model: 1M context, 128K max output, adaptive
-thinking, effort up to `xhigh`. Never call it directly — it is the tier-4 substrate behind the gateway
-(see "Composition" below). Never hardcode it; the alias comes from routing config.
+**`claude-opus-5-6`** is the default frontier/reasoning model: 1M context, 128K max output, adaptive
+thinking, effort up to `max`. It needs 30-day data retention; under zero data retention use
+`claude-opus-5-5`, unless Anthropic has approved the organization to use 5.6 that way. Never call it
+directly — it is the tier-4 substrate behind the gateway (see "Composition" below). Never hardcode it; the alias comes from routing config.
 
 | Model | Context | Max output | Role | Thinking | Effort ceiling | Temp/top_p/top_k |
 |-------|---------|-----------|------|----------|----------------|------------------|
-| `claude-opus-4-8` | 1M | 128K | default frontier / reasoning | adaptive only | `xhigh` | **removed (400)** |
-| `claude-sonnet-4-6` | 1M | 64K | balanced workhorse | adaptive | `high` | temperature accepted |
-| `claude-haiku-4-5` | 200K | — | fast / cheap | — | `high` | accepted |
+| `claude-opus-5-6` | 1M | 128K | default frontier / reasoning | adaptive, always on | `max` | **removed (400)** |
+| `claude-sonnet-5-6` | 1M | 128K | balanced workhorse | adaptive, always on | `max` | **non-default values: 400** |
+| `claude-haiku-5-5` | 1M | 128K | fast / cheap | adaptive (off only at `high` or below) | `max` | **non-default values: 400** |
+| `claude-opus-4-8` | 1M | 128K | older, still served | adaptive only | `max` | **removed (400)** |
+| `claude-sonnet-4-6` | 1M | 128K | older, still served | adaptive | `max` | temperature accepted on `2023-06-01` (thinking off) |
+| `claude-haiku-4-5` | 200K | 64K | older, still served | manual (`budget_tokens`) | not supported | accepted on `2023-06-01` (thinking off) |
+
+**Opus 5.6 and Sonnet 5.6 are stricter than 4.8** (from Anthropic's migration guide, read 2026-12-24):
+thinking can't be turned off (`disabled` and `between_tools` return a 400), forced `tool_choice`
+(`any` / `tool`) returns a 400, `effort` defaults to `medium` so set it, and thinking counts toward
+`max_tokens`, so a cap sized for a short answer can end before any text. Read content by block `type`,
+and handle `stop_reason` `refusal` and `schema_enforcement_failed`. Haiku 5.5 rejects sampling params,
+`budget_tokens` and prefill too, which Haiku 4.5 accepted.
 
 > **Aliases only — NEVER append a date suffix.** `claude-opus-4-6-20260205` is an anti-pattern. Use the
 > bare alias and let the platform resolve the snapshot.
@@ -29,9 +40,9 @@ thinking, effort up to `xhigh`. Never call it directly — it is the tier-4 subs
 
 | You may find | Replace with |
 |--------------|--------------|
-| `claude-opus-4-7` / `-4-6` / `-4-5` / `-4-1` / `-4-0` | `claude-opus-4-8` |
-| `claude-sonnet-4-5` / `-4-0` / `-3-*` | `claude-sonnet-4-6` |
-| `claude-haiku-3-*` | `claude-haiku-4-5` |
+| `claude-opus-5-5` and older | `claude-opus-5-6` (keep 5.5 under zero data retention) |
+| `claude-sonnet-5-5` and older | `claude-sonnet-5-6` |
+| `claude-haiku-4-5` and older | `claude-haiku-5-5` |
 | any date-suffixed opus/sonnet alias | the bare alias |
 
 ## Composition (where this sits)
@@ -57,12 +68,14 @@ frameworks/claude-config   →  Claude Code / MCP / Doppler secrets (sibling fac
   **HTTP 400** — `budget_tokens` is fully removed on Opus 4.8/4.7.
 - **Sampling params are removed**: sending *any* of `temperature` / `top_p` / `top_k` on Opus 4.8/4.7
   returns **HTTP 400**. Steer via prompting + `effort` instead.
-- **`effort`** lives in `output_config.effort` = `low | medium | high | max` (plus `xhigh` on 4.7/4.8).
-  Default `high`. `max` and `xhigh` are Opus-tier only.
+- **`effort`** lives in `output_config.effort` = `low | medium | high | max` (plus `xhigh`). Default
+  `high` (`medium` on Opus 5.5 / 5.6, Sonnet 5.6 and Haiku 5.5). `xhigh` exists on Opus 4.7+, Sonnet 5+, Haiku 5.5 and
+  Fable (not Opus/Sonnet 4.6); `max` exists on Opus/Sonnet 4.6 and later.
 - `thinking.display` defaults to `"omitted"` (reasoning text empty). Set `"summarized"` to surface
   progress to operators/UI.
 - **Sonnet 4.6**: adaptive thinking supported; `effort` supported (default `high`); `budget_tokens`
-  deprecated; `temperature` **still accepted** (unlike Opus 4.8/4.7).
+  deprecated; `temperature` **still accepted** on `2023-06-01` with thinking off (unlike Opus 4.8/4.7;
+  on `2026-10-21` every model returns a 400).
 
 ## Request surface
 
@@ -88,6 +101,7 @@ it*. Render order is **tools → system → messages**.
 
   | Model | Min prefix |
   |-------|-----------|
+  | `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` | **512 tokens** |
   | `claude-opus-4-8` | **1,024 tokens** |
   | `claude-sonnet-4-6` | 1,024 tokens |
   | `claude-haiku-4-5` | 4,096 tokens |
@@ -96,19 +110,19 @@ it*. Render order is **tools → system → messages**.
   > is from the live official caching doc and is authoritative — use 1,024.
 
 - **Pricing (opus-4-8)**: `$5 / $25` per MTok (input / output). 5m cache write = `1.25×` base input;
-  1h write = `2×`; cache read = `0.1×`.
+  1h write = `2×`; cache read = `0.1×`. Current prices: [request-surface.md](./request-surface.md).
 - **Verify** with `usage.cache_read_input_tokens`. If it is `0` across identical-prefix requests, a
   silent invalidator is at work — `datetime.now()` in the system prompt, unsorted JSON, or a varying
   tool set between calls.
 - **Pre-warm** with a `max_tokens:0` request: it writes the cache and returns `content:[]`. Put the
   `cache_control` on the last SHARED block (system/tools), **not** on the placeholder user message.
 - **Mid-conversation operator instructions**: append a `{role:"system", ...}` entry to `messages[]`
-  (beta `mid-conversation-system-2026-04-07`) instead of editing the top-level `system` — editing
-  top-level `system` invalidates the cached prefix.
+  (no beta header; Opus 4.8+, Sonnet 5.5+, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400)
+  instead of editing the top-level `system` — editing top-level `system` invalidates the cached prefix.
 
 ## What good looks like
 
-> Default `claude-opus-4-8` (bare alias, no date) reached via the gateway · adaptive thinking, no
+> Default `claude-opus-5-6` (bare alias, no date) reached via the gateway · adaptive thinking, no
 > `budget_tokens`/`temperature` · structured outputs not prefills · streaming over 16K · `stop_reason`
 > handled · stable prefix cached with a verified non-zero `cache_read_input_tokens`.
 

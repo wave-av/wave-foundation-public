@@ -40,26 +40,30 @@ call site  →  local_offload shim (:8088)  →  [local 30B | AI Gateway | OpenR
 
 The model **alias** and the **tier** come from routing config — never hardcoded at the call site (see
 [`model-routing` anti-patterns](../model-routing/README.md#anti-patterns)). This doc assumes routing has
-already chosen `claude-opus-4-8` (or sibling) and a frontier egress; it governs the bytes that go out.
+already chosen `claude-opus-5-6` (or sibling) and a frontier egress; it governs the bytes that go out.
 
 ## Chassis request-rewrite contract (frontier path only)
 
-When the chassis routes to the **frontier** (hosted Anthropic) for an Opus-tier model, it MUST normalize
-the request before forwarding. The call site may emit a generation-neutral body; the chassis makes it
-**Opus-4.8/4.7-legal**. Order matters because the cache prefix is byte-matched.
+When the chassis routes to the **frontier** (hosted Anthropic) for Opus 4.7+, Sonnet 5+ or Haiku 5.5, it MUST
+normalize the request before forwarding. The call site may emit a generation-neutral body; the chassis
+makes it legal for the model. Order matters because the cache prefix is byte-matched.
 
 | # | Rewrite | Why | Failure if skipped |
 |---|---------|-----|--------------------|
 | 1 | **Strip `temperature` / `top_p` / `top_k`** | removed on Opus 4.8/4.7 | any one present → **HTTP 400** |
 | 2 | **Strip `thinking.budget_tokens`**; force `thinking={type:"adaptive"}` | `budget_tokens` removed on Opus 4.8/4.7 | `{type:"enabled",budget_tokens}` → **HTTP 400** |
-| 3 | **Set `output_config.effort`** from the routing profile (`low\|medium\|high\|max`, `xhigh` Opus-only); default `high` | effort replaces sampling as the steering knob | silent under-/over-spend |
+| 3 | **Set `output_config.effort`** from the routing profile (`low\|medium\|high\|max`, plus `xhigh` on Opus 4.7+, Sonnet 5+, Haiku 5.5 and Fable); default `high` (`medium` on Opus 5.5 / 5.6, Sonnet 5.6 and Haiku 5.5) | effort replaces sampling as the steering knob | silent under-/over-spend |
 | 4 | **Reject last-assistant-turn prefill**; convert to `output_config.format` or a system instruction | prefills removed on Opus 4.8/4.7/4.6 + Sonnet 4.6 | trailing `assistant` turn → **HTTP 400** |
 | 5 | **Inject `cache_control`** on the last SHARED block (tools/system), respecting render order **tools → system → messages**; ≤ 4 breakpoints | byte-stable prefix = cache hit | `cache_read_input_tokens=0`, full re-bill |
 | 6 | **Stream when `max_tokens > ~16000`** and collect via `.get_final_message()` / `.finalMessage()` | non-stream long output risks SDK timeout | dropped/timed-out response |
 
-> **Sonnet 4.6 / Haiku 4.5 carve-out:** the rewrite is **model-conditional**. On Sonnet 4.6 `temperature`
-> is still accepted (rule 1 is a no-op there); Haiku has no `effort`/`thinking`. The chassis keys the
-> rewrite off the resolved alias, not blindly — applying rule 1 only on the Opus tier.
+> **Sonnet 4.6 / Haiku 4.5 carve-out:** the rewrite is **model-conditional**. `temperature` / `top_p` /
+> `top_k` are still accepted only by Sonnet 4.6, Opus 4.6 and Haiku 4.5 (and older), and only on
+> `anthropic-version: 2023-06-01` with thinking off (rule 1 is a no-op there); with thinking on they are
+> restricted on every model, and on `2026-10-21` every model returns a 400.
+> Sonnet 5 and later and Haiku 5.5 return a 400 on a non-default value, and on `budget_tokens`, so rules
+> 1 and 2 apply to them as they do on Opus 4.7+. Haiku 4.5 has no `effort`. The chassis keys the rewrite off
+> the resolved alias, not the tier name.
 
 ### Known shim gap (flag, don't silently inherit)
 
@@ -74,20 +78,20 @@ this doc specifies. Until then, treat the table above as the contract every Opus
 ### What the rewrite looks like
 
 ```text
-# call site emits a generation-neutral body (routing already chose claude-opus-4-8):
+# call site emits a generation-neutral body (routing already chose claude-opus-5-6):
 { model: <from routing>, messages: [...], temperature: 0.7,
   thinking: {type:"enabled", budget_tokens: 8000}, max_tokens: 32000 }
 
 # chassis, on the Opus frontier path, rewrites to:
-{ model: "claude-opus-4-8", messages: [...],            # temperature/top_p/top_k DROPPED
+{ model: "claude-opus-5-6", messages: [...],            # temperature/top_p/top_k DROPPED
   thinking: {type:"adaptive"},                          # budget_tokens DROPPED
   output_config: {effort: "high", format: <if prefill>}, # effort from profile; prefill→format
   max_tokens: 32000 }                                   # > 16000 → caller streams + finalMessage()
 # + cache_control{type:"ephemeral"} on the last shared tools/system block (≤4 breakpoints)
 ```
 
-The neutral body is portable across tiers (local 30B / Sonnet / Haiku); the Opus-legalization happens
-**only** when routing egresses to the Opus frontier. That is the whole point of the seam.
+The neutral body is portable across tiers (local 30B, Sonnet 4.6, Haiku 4.5); the rewrite happens
+**only** when routing egresses to a model that needs it. That is the whole point of the seam.
 
 ## Mid-conversation & pre-warm (preserve the cached prefix)
 
@@ -95,7 +99,8 @@ The neutral body is portable across tiers (local 30B / Sonnet / Haiku); the Opus
   cache (`content:[]`) so the first real user request reads it. Put `cache_control` on the last shared
   block (system/tools), not on the placeholder user message.
 - **Operator instructions mid-conversation**: append a `{role:"system", ...}` entry to `messages[]`
-  (beta `mid-conversation-system-2026-04-07`). **Never** edit top-level `system` — that mutates the
+  (no beta header; Opus 4.8+, Sonnet 5.5+, Haiku 5.5 and Fable — not Sonnet 5, which returns a 400).
+  **Never** edit top-level `system` — that mutates the
   cached prefix and invalidates everything after it.
 
 ## Verify the binding works
@@ -113,7 +118,7 @@ The neutral body is portable across tiers (local 30B / Sonnet / Haiku); the Opus
 - ❌ Hardcoding the model alias at the call site instead of taking it from routing config.
 - ❌ Hand-rolled retries with the provider SDK — use the gateway's retry semantics (see [`model-routing`](../model-routing/README.md#anti-patterns)).
 - ❌ Forwarding `temperature` / `top_p` / `top_k` / `thinking.budget_tokens` to an Opus-tier frontier (→ 400) — the chassis must strip them.
-- ❌ Applying the Opus rewrite unconditionally to Sonnet/Haiku (strips a still-valid `temperature` on Sonnet).
+- ❌ Keying rule 1 off the tier name instead of the resolved alias: forwarding a non-default `temperature` / `top_p` / `top_k` to Sonnet 5 or later, or to Haiku 5.5, returns a 400, while on `2023-06-01` with thinking off they are still valid on Sonnet 4.6 and Haiku 4.5.
 - ❌ Date-suffixing an alias (`claude-opus-4-8-20260...`) anywhere in routing or call config.
 - ❌ Setting `cache_control` on the per-request placeholder/user message instead of the last shared block (no prefix to reuse).
 
