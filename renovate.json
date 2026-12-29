@@ -18,17 +18,17 @@
   },
   "packageRules": [
     {
-      "description": "Pin GitHub Actions to SHA and auto-merge patch/minor (supply-chain hygiene)",
+      "description": "Pin GitHub Actions to SHA (supply-chain hygiene). A person merges each update",
       "matchManagers": ["github-actions"],
       "pinDigests": true,
-      "automerge": true,
+      "automerge": false,
       "matchUpdateTypes": ["patch", "minor"]
     },
     {
-      "description": "Security updates - immediate, no release-age wait",
+      "description": "Security updates - immediate, no release-age wait. A person merges each update",
       "matchCategories": ["security"],
       "minimumReleaseAge": "0 days",
-      "automerge": true,
+      "automerge": false,
       "labels": ["security", "priority:high"],
       "prPriority": 10
     },
