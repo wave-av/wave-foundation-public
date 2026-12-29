@@ -42,7 +42,7 @@ while IFS= read -r f; do
   # ERROR severity — meta-copy: internal strategy/notes-to-us that must never ship as public copy.
   # Only the unambiguous memo phrases (never legitimate in customer prose) are gated fleet-wide;
   # generic dev markers (TODO/Note:) are intentionally NOT here — they're valid in technical docs.
-  # (apex wave-www additionally runs scripts/check-meta-copy.mjs, scoped to its marketing files.)
+  # (apex private-repo additionally runs scripts/check-meta-copy.mjs, scoped to its marketing files.)
   grep -qiE 'not the headline|labeled honestly|labeled, not implied|truthful by construction|notes? to (us|self|ourselves)' "$f" \
     && report ERROR "$f" "meta-copy — internal note/strategy memo leaking into public copy"
   # Voice: "people"/second person, not "humans" (voice-and-tone.md §human⇄agent taxonomy). Flags
@@ -76,7 +76,7 @@ while IFS= read -r f; do
   # wave-foundation PR #1147 review) — that false negative is more expensive on a copy gate than
   # the false positive it was chasing, so widen the allowlist by naming the specific known
   # identifier rather than by generalizing the pattern.
-  # claude-workstation#2109: internal engineering plans/epics are not marketing prose — there
+  # private-repo#2109: internal engineering plans/epics are not marketing prose — there
   # "human" is the PRECISE word, contrasted with crawler/bot. VOICE RULE ONLY: is_target above
   # deliberately does NOT carve this tree out, so every other ERROR/WARN rule (non-inclusive
   # terms, click-here, urgency, vague errors, meta-copy, buzzwords) still grades plan docs.

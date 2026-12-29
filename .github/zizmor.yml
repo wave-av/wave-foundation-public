@@ -41,7 +41,7 @@ rules:
     # including wave-foundation-public, which this same App writes to fine from open-core-publish.yml.
     # 403 (not 404) means the token reached each repo and lacked contents:write, i.e. the narrowing did
     # not do what its name implies. This is the SAME failure the io-* note above predicted; that note
-    # was the standing precedent, this is the receipt. Root cause open: claude-workstation#1373.
+    # was the standing precedent, this is the receipt. Root cause open: private-repo#1373.
     ignore:
       - reusable-bot-token.yml
       - open-core-publish.yml
